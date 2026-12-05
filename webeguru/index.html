@@ -1,0 +1,992 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>E-Guru — Aplikasi Pembelajaran Online</title>
+  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #2563eb; --primary-dark: #1d4ed8; --primary-light: #eff6ff; --primary-border: #bfdbfe;
+      --accent: #10b981; --accent-light: #ecfdf5; --warning: #f59e0b; --warning-light: #fffbeb;
+      --danger: #ef4444; --danger-light: #fef2f2; --text-main: #1e293b; --text-muted: #64748b;
+      --border: #e2e8f0; --shadow-sm: 0 1px 3px rgba(15,23,42,.06); --shadow-md: 0 8px 24px rgba(37,99,235,.09);
+      --radius: 14px; --radius-sm: 10px; --sidebar-w: 250px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 60%, #ecfdf5 100%);
+      color: var(--text-main); min-height: 100vh; line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+    button, .btn, .nav-item, .option-label, .subtab, .q-nav-btn { touch-action: manipulation; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px;
+      padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid transparent;
+      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: .15s; text-decoration: none;
+    }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text-main); border-color: var(--border); }
+    .btn-danger-soft { background: var(--danger-light); color: var(--danger); border-color: #fecaca; }
+    .btn-warning-soft { background: var(--warning-light); color: #b45309; border-color: #fde68a; }
+    .btn-sm { min-height: 34px; padding: 5px 11px; font-size: 12.5px; }
+    .btn-block { width: 100%; }
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    .form-control {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      font-size: 14px; color: var(--text-main); background: #fff; outline: none; font-family: inherit;
+    }
+    .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .flex-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+
+    /* Auth */
+    .auth-wrapper { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .auth-card { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; padding: 26px; box-shadow: var(--shadow-md); border: 1px solid var(--primary-border); }
+    .brand-logo { width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg,#2563eb,#10b981); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; flex-shrink: 0; }
+    .role-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--primary-light); padding: 4px; border-radius: 12px; margin: 16px 0; border: 1px solid var(--primary-border); }
+    .role-tab { border: none; background: transparent; padding: 9px; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+    .role-tab.active { background: #fff; color: var(--primary); box-shadow: var(--shadow-sm); }
+
+    /* Shell */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar { width: var(--sidebar-w); background: #fff; border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; z-index: 40; transition: transform .22s ease; }
+    .sidebar-brand { padding: 15px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .sidebar-nav { flex: 1; padding: 10px; overflow-y: auto; }
+    .nav-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); padding: 9px 10px 4px; }
+    .nav-item { width: 100%; display: flex; align-items: center; padding: 10px 12px; border-radius: 9px; border: none; background: transparent; color: var(--text-main); font-size: 13.5px; font-weight: 500; cursor: pointer; text-align: left; margin-bottom: 2px; }
+    .nav-item:hover { background: var(--primary-light); color: var(--primary); }
+    .nav-item.active { background: var(--primary); color: #fff; font-weight: 600; }
+    .main-area { flex: 1; margin-left: var(--sidebar-w); display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); padding: 11px 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; position: sticky; top: 0; z-index: 30; }
+    .hamburger-btn { display: none; background: var(--primary-light); color: var(--primary); border: 1px solid var(--primary-border); border-radius: 8px; padding: 7px 12px; font-weight: 700; cursor: pointer; }
+    .content-container { padding: 18px; max-width: 1320px; width: 100%; margin: 0 auto; }
+
+    /* Cards & Tables */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: space-between; }
+    .stat-value { font-size: 24px; font-weight: 800; margin-top: 2px; }
+    .stat-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow-sm); margin-bottom: 15px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .card-title { font-size: 16px; font-weight: 700; }
+    .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; color: var(--text-muted); font-weight: 700; font-size: 11.5px; text-transform: uppercase; white-space: nowrap; }
+    tbody tr:hover { background: #f8fafc; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+    .badge-blue { background: #dbeafe; color: #1d4ed8; }
+    .badge-green { background: #d1fae5; color: #047857; }
+    .badge-amber { background: #fef3c7; color: #b45309; }
+    .badge-red { background: #fee2e2; color: #b91c1c; }
+    .badge-gray { background: #f1f5f9; color: #475569; }
+    .empty-state { text-align: center; padding: 26px 14px; color: var(--text-muted); font-size: 13.5px; }
+    .subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .subtab { padding: 8px 14px; border-radius: 99px; border: 1px solid var(--border); background: #fff; font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+    .subtab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Exam UI */
+    .exam-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 15px; align-items: start; }
+    .exam-timer { font-size: 17px; font-weight: 800; padding: 6px 12px; border-radius: 10px; background: #fef3c7; color: #b45309; border: 1px solid #fde68a; white-space: nowrap; }
+    .exam-timer.urgent { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+    .q-nav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; }
+    .q-nav-btn { min-height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .q-nav-btn.answered { background: #d1fae5; border-color: #6ee7b7; color: #065f46; }
+    .q-nav-btn.current { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .option-label { display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; cursor: pointer; background: #fff; font-size: 14px; }
+    .option-label input { margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; }
+    .option-label:hover { background: var(--primary-light); border-color: var(--primary-border); }
+
+    /* Overlays */
+    .loading-overlay { position: fixed; inset: 0; background: rgba(255,255,255,.78); backdrop-filter: blur(2px); z-index: 120; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+    .spinner { width: 36px; height: 36px; border: 4px solid #dbeafe; border-top-color: var(--primary); border-radius: 50%; animation: spin .75s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .toast-container { position: fixed; top: 14px; right: 14px; left: 14px; pointer-events: none; z-index: 130; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .toast { pointer-events: auto; background: #fff; border-left: 4px solid var(--primary); padding: 10px 14px; border-radius: 10px; box-shadow: 0 10px 25px rgba(15,23,42,.14); font-size: 13px; font-weight: 500; max-width: 360px; width: 100%; }
+    .toast.success { border-left-color: var(--accent); }
+    .toast.error { border-left-color: var(--danger); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.48); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 12px; }
+    .modal-box { background: #fff; border-radius: 16px; max-width: 650px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 18px; box-shadow: var(--shadow-md); }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.38); z-index: 35; }
+
+    /* Android & Mobile Responsive */
+    @media (max-width: 860px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.show { display: block; }
+      .main-area { margin-left: 0; }
+      .hamburger-btn { display: inline-flex; }
+      .content-container { padding: 12px; }
+      .exam-layout { grid-template-columns: 1fr; }
+      .form-control { font-size: 16px; padding: 11px 12px; } /* Cegah auto-zoom di Android */
+      .stu-nav-bar { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+      .stu-nav-bar .btn { flex-shrink: 0; }
+      .toast-container { align-items: center; }
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: absolute; left: 0; top: 0; width: 100%; background: #fff; padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loadingOverlay" class="loading-overlay hidden"><div class="spinner"></div><div id="loadingText" style="font-size:13.5px;font-weight:600;color:var(--primary-dark);">Memproses...</div></div>
+  <div id="toastContainer" class="toast-container"></div>
+  <div id="appModal" class="modal-backdrop hidden"><div class="modal-box"><div class="flex-row between" style="margin-bottom:12px;"><h3 id="appModalTitle" style="font-size:16.5px;">Modal</h3><button type="button" class="btn btn-outline btn-sm" onclick="closeModal()">Tutup</button></div><div id="appModalBody"></div></div></div>
+  <div id="printArea" class="hidden"></div>
+
+  <!-- 1. LOGIN -->
+  <section id="loginView" class="auth-wrapper">
+    <div class="auth-card">
+      <div style="text-align:center;">
+        <div class="brand-logo">E</div>
+        <h1 style="font-size:22px;font-weight:800;margin-top:8px;">E-Guru</h1>
+        <p style="font-size:13px;color:var(--text-muted);">Aplikasi Pembelajaran Online Terpadu</p>
+      </div>
+      <div class="role-tabs">
+        <button type="button" id="tabSiswaBtn" class="role-tab active" onclick="switchLoginRole('SISWA')">Login Kelas (Siswa)</button>
+        <button type="button" id="tabGuruBtn" class="role-tab" onclick="switchLoginRole('GURU')">Login Guru</button>
+      </div>
+      <form id="formLoginKelas" onsubmit="handleLoginKelas(event)">
+        <div class="form-group"><label class="form-label">Username Kelas</label><input id="kelasUsername" class="form-control" placeholder="Contoh: kelas7a" required /></div>
+        <div class="form-group"><label class="form-label">Password Kelas</label><input id="kelasPassword" type="password" class="form-control" placeholder="Masukkan password kelas" required /></div>
+        <button type="submit" class="btn btn-primary btn-block">Masuk ke Kelas</button>
+      </form>
+      <form id="formLoginGuru" class="hidden" onsubmit="handleLoginGuru(event)">
+        <div class="form-group"><label class="form-label">Username Guru</label><input id="guruUsername" class="form-control" placeholder="Masukkan username guru" required /></div>
+        <div class="form-group"><label class="form-label">Password Guru</label><input id="guruPassword" type="password" class="form-control" placeholder="Masukkan password guru" required /></div>
+        <button type="submit" class="btn btn-accent btn-block">Masuk sebagai Guru</button>
+      </form>
+      <div id="connStatusText" style="margin-top:14px;font-size:12px;color:var(--text-muted);text-align:center;">Menghubungkan ke server...</div>
+    </div>
+  </section>
+
+  <!-- 2. TEACHER SHELL -->
+  <section id="teacherView" class="app-shell hidden">
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar(false)"></div>
+    <aside id="teacherSidebar" class="sidebar">
+      <div class="sidebar-brand"><div class="brand-logo" style="width:36px;height:36px;font-size:16px;">E</div><div><div style="font-weight:800;font-size:15px;">E-Guru</div><div style="font-size:11px;color:var(--text-muted);">Panel Guru</div></div></div>
+      <nav class="sidebar-nav">
+        <div class="nav-label">Ringkasan</div>
+        <button class="nav-item active" data-sec="dashboard" onclick="navTeacher('dashboard', this)">Dashboard</button>
+        <div class="nav-label">Akademik</div>
+        <button class="nav-item" data-sec="kelas" onclick="navTeacher('kelas', this)">Kelas &amp; Siswa</button>
+        <button class="nav-item" data-sec="materi" onclick="navTeacher('materi', this)">Materi Pembelajaran</button>
+        <button class="nav-item" data-sec="tugas" onclick="navTeacher('tugas', this)">Tugas Siswa</button>
+        <button class="nav-item" data-sec="ujian" onclick="navTeacher('ujian', this)">Bank Soal &amp; Ujian</button>
+        <div class="nav-label">Evaluasi &amp; Sistem</div>
+        <button class="nav-item" data-sec="absensi" onclick="navTeacher('absensi', this)">Absensi</button>
+        <button class="nav-item" data-sec="laporan" onclick="navTeacher('laporan', this)">Penilaian &amp; Laporan</button>
+        <button class="nav-item" data-sec="pengaturan" onclick="navTeacher('pengaturan', this)">Pengaturan &amp; Backup</button>
+      </nav>
+      <div style="padding:12px;border-top:1px solid var(--border);"><button class="btn btn-danger-soft btn-block btn-sm" onclick="handleLogout()">Keluar Aplikasi</button></div>
+    </aside>
+    <div class="main-area">
+      <header class="topbar">
+        <div class="flex-row"><button class="hamburger-btn" onclick="toggleSidebar(true)">Menu</button><h2 id="teacherTitle" style="font-size:16.5px;font-weight:700;">Dashboard Guru</h2></div>
+        <span id="teacherBadge" class="badge badge-blue">Guru</span>
+      </header>
+      <main id="teacherMain" class="content-container"></main>
+    </div>
+  </section>
+
+  <!-- 3. STUDENT SHELL -->
+  <section id="studentView" class="hidden">
+    <header class="topbar">
+      <div class="flex-row"><div class="brand-logo" style="width:34px;height:34px;font-size:15px;">E</div><div><div style="font-weight:800;font-size:14.5px;">E-Guru Siswa</div><div id="stuHeaderClass" style="font-size:11.5px;color:var(--text-muted);">Kelas -</div></div></div>
+      <div class="flex-row stu-nav-bar">
+        <button class="btn btn-outline btn-sm" onclick="navStudent('home')">Beranda</button>
+        <button class="btn btn-outline btn-sm" onclick="navStudent('materi')">Materi</button>
+        <button class="btn btn-outline btn-sm" onclick="navStudent('tugas')">Tugas</button>
+        <button class="btn btn-outline btn-sm" onclick="navStudent('ujian')">Ujian</button>
+        <button class="btn btn-danger-soft btn-sm" onclick="handleLogout()">Keluar</button>
+      </div>
+    </header>
+    <main id="studentMain" class="content-container" style="max-width:1060px;"></main>
+  </section>
+
+  <script>
+    // =========================================================================
+    // TEMPELKAN URL DEPLOYMENT WEB APP GOOGLE APPS SCRIPT ANDA DI SINI:
+    // =========================================================================
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzJN3RBKq6MynUxFrF54nBMtpt0AFS413VIa92xwTzFRTYMdsyZxDJj7zjnXWQzeecv/exec';
+
+    const $ = id => document.getElementById(id);
+    const STATE = {
+      token: null, role: null, user: null, kelas: null, siswaList: [],
+      cache: { dashboard: null, kelasList: [], siswaList: [], materiList: [], tugasList: [], soalList: [], ujianList: [], laporanRows: [], absensiRecap: [] },
+      examRunner: null, examTimerInterval: null, examSaveInterval: null
+    };
+    const TOKEN_KEY = 'eguru_session_token', DEVICE_KEY = 'eguru_device_token';
+
+    function getDeviceToken() {
+      try {
+        let dt = localStorage.getItem(DEVICE_KEY);
+        if (!dt) { dt = 'DEV_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 10); localStorage.setItem(DEVICE_KEY, dt); }
+        return dt;
+      } catch (e) { return window._memDevToken || (window._memDevToken = 'DEV_' + Math.random().toString(36).substring(2, 12)); }
+    }
+    function saveToken(t) { window._memToken = t; try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {} }
+    function getToken() { try { return localStorage.getItem(TOKEN_KEY) || window._memToken; } catch (e) { return window._memToken; } }
+    function clearToken() { window._memToken = null; try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+
+    async function callApi(fn, ...args) {
+      const url = (APPS_SCRIPT_URL || '').trim();
+      if (url && url.indexOf('PASTE_ID_DEPLOYMENT_ANDA') === -1) {
+        const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: fn, args }) });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        return await resp.json();
+      }
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
+          const r = google.script.run.withSuccessHandler(resolve).withFailureHandler(err => reject(new Error(err?.message || 'Koneksi gagal')));
+          r[fn].apply(r, args);
+        });
+      }
+      throw new Error('APPS_SCRIPT_URL belum diisi di index.html.');
+    }
+
+    function showLoading(show, msg) { $('loadingText').textContent = msg || 'Memproses...'; $('loadingOverlay').classList.toggle('hidden', !show); }
+    function toast(msg, type) { const d = document.createElement('div'); d.className = 'toast ' + (type || ''); d.textContent = msg; $('toastContainer').appendChild(d); setTimeout(() => d.remove(), 3600); }
+    function openModal(title, html) { $('appModalTitle').textContent = title; $('appModalBody').innerHTML = html; $('appModal').classList.remove('hidden'); }
+    function closeModal() { $('appModal').classList.add('hidden'); }
+    function toggleSidebar(open) { $('teacherSidebar').classList.toggle('open', open); $('sidebarOverlay').classList.toggle('show', open); }
+
+    function readFileBase64(input) {
+      return new Promise((resolve, reject) => {
+        const f = input?.files?.[0];
+        if (!f) return resolve(null);
+        if (f.size > 8 * 1024 * 1024) return reject(new Error('Ukuran file maksimal 8 MB.'));
+        const rd = new FileReader();
+        rd.onload = () => resolve({ fileName: f.name, mimeType: f.type || 'application/octet-stream', base64Data: String(rd.result).split(',')[1] });
+        rd.onerror = () => reject(new Error('Gagal membaca file.'));
+        rd.readAsDataURL(f);
+      });
+    }
+
+    async function parseSpreadsheetFile(file) {
+      if (typeof XLSX !== 'undefined' && !file.name.toLowerCase().endsWith('.csv')) {
+        const wb = XLSX.read(await file.arrayBuffer());
+        return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+      }
+      const lines = (await file.text()).split(/\r?\n/).filter(Boolean);
+      const sep = lines[0].includes(';') ? ';' : ',';
+      const splitCsvLine = line => {
+        const res = []; let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { if (inQ && line[i+1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+          else if (ch === sep && !inQ) { res.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+        res.push(cur.trim()); return res;
+      };
+      const hdr = splitCsvLine(lines[0]), out = [];
+      for (let i = 1; i < lines.length; i++) { const cols = splitCsvLine(lines[i]), o = {}; hdr.forEach((h, x) => o[h] = cols[x] || ''); out.push(o); }
+      return out;
+    }
+
+    async function downloadFromDrive(fileId) {
+      showLoading(true, 'Mengunduh file...');
+      try {
+        const res = await callApi('downloadDriveFile', STATE.token, fileId);
+        if (!res.success) return toast(res.message, 'error');
+        const bin = atob(res.base64Data), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([bytes], { type: res.mimeType }));
+        const a = document.createElement('a'); a.href = url; a.download = res.fileName; a.target = '_blank';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      } catch (e) { toast(e.message, 'error'); } finally { showLoading(false); }
+    }
+
+    function exportTableData(filename, headers, rows, fmt) {
+      if (fmt === 'xlsx' && typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([headers, ...rows]), 'Data');
+        return XLSX.writeFile(wb, filename + '.xlsx');
+      }
+      const csv = [headers, ...rows].map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+      const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+      const a = document.createElement('a'); a.href = url; a.download = filename + '.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function printReportPDF(title, headers, rows) {
+      const pa = $('printArea');
+      pa.innerHTML = `<h2 style="margin-bottom:4px;">E-GURU — ${esc(title)}</h2><p style="font-size:12px;color:#555;margin-bottom:12px;">Dicetak: ${new Date().toLocaleString('id-ID')}</p>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr>${headers.map(h => `<th style="border:1px solid #cbd5e1;padding:6px;background:#eff6ff;">${esc(h)}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(r => `<tr>${r.map(c => `<td style="border:1px solid #cbd5e1;padding:6px;">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      pa.classList.remove('hidden'); window.print(); pa.classList.add('hidden');
+    }
+
+    /* ================= AUTH ================= */
+    function switchView(v) { $('loginView').classList.toggle('hidden', v !== 'LOGIN'); $('teacherView').classList.toggle('hidden', v !== 'GURU'); $('studentView').classList.toggle('hidden', v !== 'SISWA'); }
+    function switchLoginRole(r) {
+      const s = r === 'SISWA';
+      $('tabSiswaBtn').classList.toggle('active', s); $('tabGuruBtn').classList.toggle('active', !s);
+      $('formLoginKelas').classList.toggle('hidden', !s); $('formLoginGuru').classList.toggle('hidden', s);
+    }
+    async function handleLoginGuru(e) {
+      e.preventDefault(); showLoading(true, 'Masuk...');
+      try {
+        const res = await callApi('loginGuru', $('guruUsername').value, $('guruPassword').value);
+        if (!res.success) return toast(res.message, 'error');
+        STATE.token = res.token; STATE.role = 'GURU'; STATE.user = res.user;
+        saveToken(res.token); $('guruPassword').value = ''; await initTeacherShell();
+      } catch (err) { toast(err.message, 'error'); } finally { showLoading(false); }
+    }
+    async function handleLoginKelas(e) {
+      e.preventDefault(); showLoading(true, 'Masuk ke kelas...');
+      try {
+        const res = await callApi('loginKelas', $('kelasUsername').value, $('kelasPassword').value);
+        if (!res.success) return toast(res.message, 'error');
+        STATE.token = res.token; STATE.role = 'SISWA'; STATE.kelas = res.kelas; STATE.siswaList = res.siswaList || [];
+        saveToken(res.token); $('kelasPassword').value = ''; await initStudentShell();
+      } catch (err) { toast(err.message, 'error'); } finally { showLoading(false); }
+    }
+    async function handleLogout() {
+      stopExamTimers(); showLoading(true, 'Keluar...');
+      try { if (STATE.token) await callApi('logout', STATE.token); } catch (e) {}
+      STATE.token = null; STATE.role = null; STATE.user = null; STATE.kelas = null;
+      STATE.cache = { dashboard: null, kelasList: [], siswaList: [], materiList: [], tugasList: [], soalList: [], ujianList: [], laporanRows: [], absensiRecap: [] };
+      clearToken(); switchView('LOGIN'); showLoading(false);
+    }
+
+    /* ================= TEACHER SHELL & FAST BOOTSTRAP ================= */
+    async function initTeacherShell() {
+      switchView('GURU'); $('teacherBadge').textContent = STATE.user.nama || 'Guru';
+      showLoading(true, 'Memuat data E-Guru...');
+      try {
+        const boot = await callApi('getTeacherBootstrap', STATE.token);
+        if (boot?.success) {
+          STATE.cache.dashboard = boot.dashboard;
+          STATE.cache.kelasList = boot.kelasList || [];
+          STATE.cache.siswaList = boot.siswaList || [];
+        }
+      } catch (e) {}
+      showLoading(false);
+      navTeacher('dashboard', document.querySelector('.nav-item[data-sec="dashboard"]'));
+    }
+
+    function navTeacher(sec, btn) {
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      toggleSidebar(false);
+      const titles = { dashboard: 'Dashboard Guru', kelas: 'Kelas & Siswa', materi: 'Materi Pembelajaran', tugas: 'Tugas Siswa', ujian: 'Bank Soal & Ujian', absensi: 'Sistem Absensi', laporan: 'Penilaian & Laporan', pengaturan: 'Pengaturan & Backup' };
+      $('teacherTitle').textContent = titles[sec] || 'E-Guru';
+      ({ dashboard: renderTeacherDashboard, kelas: renderTeacherKelasSiswa, materi: renderTeacherMateri, tugas: renderTeacherTugas, ujian: renderTeacherUjian, absensi: renderTeacherAbsensi, laporan: renderTeacherLaporan, pengaturan: renderTeacherPengaturan })[sec]();
+    }
+
+    async function renderTeacherDashboard(force = false) {
+      if (force || !STATE.cache.dashboard) {
+        showLoading(true, 'Menyegarkan dashboard...');
+        const res = await callApi('getTeacherDashboardData', STATE.token); showLoading(false);
+        if (!res.success) return toast(res.message, 'error');
+        STATE.cache.dashboard = res;
+      }
+      const res = STATE.cache.dashboard, s = res.stats, ab = s.absenStat, tot = ab.Hadir + ab.Sakit + ab.Izin + ab.Alpa;
+      const pct = tot > 0 ? Math.round((ab.Hadir / tot) * 100) : 0;
+      $('teacherMain').innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-card"><div><div style="font-size:12px;color:var(--text-muted)">Kelas</div><div class="stat-value">${s.totalKelas}</div></div><div class="stat-icon" style="background:#dbeafe;color:#1d4ed8">K</div></div>
+          <div class="stat-card"><div><div style="font-size:12px;color:var(--text-muted)">Siswa</div><div class="stat-value">${s.totalSiswa}</div></div><div class="stat-icon" style="background:#d1fae5;color:#047857">S</div></div>
+          <div class="stat-card"><div><div style="font-size:12px;color:var(--text-muted)">Materi</div><div class="stat-value">${s.totalMateri}</div></div><div class="stat-icon" style="background:#cffafe;color:#0e7490">M</div></div>
+          <div class="stat-card"><div><div style="font-size:12px;color:var(--text-muted)">Tugas</div><div class="stat-value">${s.totalTugas}</div></div><div class="stat-icon" style="background:#fef3c7;color:#b45309">T</div></div>
+          <div class="stat-card"><div><div style="font-size:12px;color:var(--text-muted)">Ujian</div><div class="stat-value">${s.totalUjian}</div></div><div class="stat-icon" style="background:#dbeafe;color:#1d4ed8">U</div></div>
+          <div class="stat-card"><div><div style="font-size:12px;color:var(--text-muted)">Terkumpul</div><div class="stat-value">${s.totalPengumpulan}</div></div><div class="stat-icon" style="background:#d1fae5;color:#047857">P</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Kehadiran &amp; Database</div><button class="btn btn-outline btn-sm" onclick="renderTeacherDashboard(true)">Segarkan</button></div>
+            <p style="font-size:13.5px;margin-bottom:10px;">Tingkat Kehadiran: <strong style="color:var(--accent)">${pct}%</strong> (${tot} catatan)</p>
+            <div class="flex-row" style="margin-bottom:14px;"><span class="badge badge-green">Hadir: ${ab.Hadir}</span><span class="badge badge-amber">Sakit: ${ab.Sakit}</span><span class="badge badge-blue">Izin: ${ab.Izin}</span><span class="badge badge-red">Alpa: ${ab.Alpa}</span></div>
+            <div class="flex-row"><a href="${esc(res.systemInfo.spreadsheetUrl)}" target="_blank" class="btn btn-outline btn-sm">Buka Google Sheets</a><a href="${esc(res.systemInfo.driveRootUrl)}" target="_blank" class="btn btn-outline btn-sm">Buka Drive E-GURU</a></div>
+          </div>
+          <div class="card"><div class="card-header"><div class="card-title">Aktivitas Terbaru</div></div>
+            <div class="table-responsive"><table><thead><tr><th>Waktu</th><th>User</th><th>Aksi</th></tr></thead>
+            <tbody>${res.recentLogs.length ? res.recentLogs.map(l => `<tr><td style="font-size:11px;color:var(--text-muted)">${esc(l.Waktu)}</td><td><strong>${esc(l.Nama_User)}</strong></td><td>${esc(l.Aksi)}<div style="font-size:11px;color:var(--text-muted)">${esc(l.Detail)}</div></td></tr>`).join('') : '<tr><td colspan="3" class="empty-state">Belum ada log.</td></tr>'}</tbody></table></div>
+          </div>
+        </div>`;
+    }
+
+    /* ----- KELAS & SISWA ----- */
+    async function renderTeacherKelasSiswa(force = false) {
+      if (force || !STATE.cache.kelasList.length) {
+        showLoading(true, 'Memuat kelas & siswa...');
+        const res = await callApi('getClassesAndStudents', STATE.token); showLoading(false);
+        if (!res.success) return toast(res.message, 'error');
+        STATE.cache.kelasList = res.kelasList; STATE.cache.siswaList = res.siswaList;
+      }
+      $('teacherMain').innerHTML = `
+        <div class="card">
+          <div class="card-header"><div class="card-title">Daftar Kelas &amp; Akun Kelas</div><div class="flex-row"><button class="btn btn-outline btn-sm" onclick="renderTeacherKelasSiswa(true)">Segarkan</button><button class="btn btn-primary btn-sm" onclick="openClassModal()">+ Tambah Kelas</button></div></div>
+          <div class="table-responsive"><table><thead><tr><th>Kelas</th><th>Tingkat / TA</th><th>Login Kelas</th><th>Siswa</th><th>Aksi</th></tr></thead>
+          <tbody>${STATE.cache.kelasList.length ? STATE.cache.kelasList.map(k => `<tr><td><strong>${esc(k.Nama_Kelas)}</strong><div style="font-size:12px;color:var(--text-muted)">${esc(k.Deskripsi)}</div></td><td>${esc(k.Tingkat)} (${esc(k.Tahun_Ajaran)})</td><td><span class="badge badge-blue">${esc(k.Username)}</span></td><td>${k.Jumlah_Siswa}</td><td class="flex-row"><button class="btn btn-outline btn-sm" onclick="openClassModal('${k.ID_Kelas}')">Edit</button><button class="btn btn-danger-soft btn-sm" onclick="doDeleteClass('${k.ID_Kelas}')">Hapus</button></td></tr>`).join('') : '<tr><td colspan="5" class="empty-state">Belum ada kelas.</td></tr>'}</tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Daftar Siswa</div><div class="flex-row"><button class="btn btn-outline btn-sm" onclick="openImportSiswaModal()">Impor Excel/CSV</button><button class="btn btn-accent btn-sm" onclick="openStudentModal()">+ Tambah Siswa</button></div></div>
+          <div class="grid-2" style="margin-bottom:12px;"><input id="filterSiswaSearch" class="form-control" placeholder="Cari nama / NISN..." oninput="filterStudentTable()" /><select id="filterSiswaKelas" class="form-control" onchange="filterStudentTable()"><option value="">Semua Kelas</option>${STATE.cache.kelasList.map(k => `<option value="${k.ID_Kelas}">${esc(k.Nama_Kelas)}</option>`).join('')}</select></div>
+          <div class="table-responsive"><table><thead><tr><th>ID</th><th>NISN</th><th>Nama Siswa</th><th>L/P</th><th>Kelas</th><th>Aksi</th></tr></thead><tbody id="siswaTableBody"></tbody></table></div>
+        </div>`;
+      filterStudentTable();
+    }
+    function filterStudentTable() {
+      const q = ($('filterSiswaSearch')?.value || '').toLowerCase(), fk = $('filterSiswaKelas')?.value || '';
+      const arr = STATE.cache.siswaList.filter(s => (!fk || s.ID_Kelas === fk) && (!q || String(s.Nama_Siswa).toLowerCase().includes(q) || String(s.NISN).toLowerCase().includes(q)));
+      if ($('siswaTableBody')) $('siswaTableBody').innerHTML = arr.length ? arr.map(s => `<tr><td style="font-size:11px;color:var(--text-muted)">${esc(s.ID_Siswa)}</td><td>${esc(s.NISN||'-')}</td><td><strong>${esc(s.Nama_Siswa)}</strong></td><td>${esc(s.Jenis_Kelamin)}</td><td><span class="badge badge-blue">${esc(s.Nama_Kelas)}</span></td><td class="flex-row"><button class="btn btn-outline btn-sm" onclick="openStudentModal('${s.ID_Siswa}')">Edit</button><button class="btn btn-danger-soft btn-sm" onclick="doDeleteStudent('${s.ID_Siswa}')">Hapus</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty-state">Tidak ada siswa.</td></tr>';
+    }
+    function openClassModal(id) {
+      const k = STATE.cache.kelasList.find(x => x.ID_Kelas === id) || {};
+      openModal(id ? 'Edit Kelas' : 'Tambah Kelas', `<form onsubmit="submitClassForm(event,'${id||''}')">
+        <div class="form-group"><label class="form-label">Nama Kelas</label><input id="fKlsNama" class="form-control" value="${esc(k.Nama_Kelas||'')}" required /></div>
+        <div class="grid-2"><div class="form-group"><label class="form-label">Tingkat</label><input id="fKlsTingkat" class="form-control" value="${esc(k.Tingkat||'')}" /></div><div class="form-group"><label class="form-label">Tahun Ajaran</label><input id="fKlsTA" class="form-control" value="${esc(k.Tahun_Ajaran||'2025/2026')}" /></div></div>
+        <div class="form-group"><label class="form-label">Deskripsi</label><input id="fKlsDesk" class="form-control" value="${esc(k.Deskripsi||'')}" /></div>
+        <div class="grid-2"><div class="form-group"><label class="form-label">Username Kelas</label><input id="fKlsUser" class="form-control" value="${esc(k.Username||'')}" required /></div><div class="form-group"><label class="form-label">Password ${id?'(opsional)':''}</label><input id="fKlsPass" type="password" class="form-control" ${id?'':'required'} /></div></div>
+        <button type="submit" class="btn btn-primary btn-block">Simpan Kelas</button></form>`);
+    }
+    async function submitClassForm(e, idKelas) {
+      e.preventDefault(); showLoading(true, 'Menyimpan...');
+      const res = await callApi('saveClass', STATE.token, { idKelas, namaKelas: $('fKlsNama').value, tingkat: $('fKlsTingkat').value, tahunAjaran: $('fKlsTA').value, deskripsi: $('fKlsDesk').value, username: $('fKlsUser').value, password: $('fKlsPass').value });
+      showLoading(false); toast(res.message, res.success?'success':'error');
+      if (res.success) { closeModal(); STATE.cache.dashboard = null; renderTeacherKelasSiswa(true); }
+    }
+    async function doDeleteClass(id) { if (!confirm('Hapus kelas ini?')) return; showLoading(true,'Menghapus...'); const r = await callApi('deleteClass', STATE.token, id); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success) { STATE.cache.dashboard = null; renderTeacherKelasSiswa(true); } }
+    function openStudentModal(id) {
+      const s = STATE.cache.siswaList.find(x => x.ID_Siswa === id) || {};
+      openModal(id ? 'Edit Siswa' : 'Tambah Siswa', `<form onsubmit="submitStudentForm(event,'${id||''}')">
+        <div class="form-group"><label class="form-label">Kelas</label><select id="fSisKelas" class="form-control" required>${STATE.cache.kelasList.map(k => `<option value="${k.ID_Kelas}" ${k.ID_Kelas===s.ID_Kelas?'selected':''}>${esc(k.Nama_Kelas)}</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label">Nama Siswa</label><input id="fSisNama" class="form-control" value="${esc(s.Nama_Siswa||'')}" required /></div>
+        <div class="grid-2"><div class="form-group"><label class="form-label">NISN</label><input id="fSisNisn" class="form-control" value="${esc(s.NISN||'')}" /></div><div class="form-group"><label class="form-label">L/P</label><select id="fSisJK" class="form-control"><option value="L" ${s.Jenis_Kelamin==='L'?'selected':''}>L</option><option value="P" ${s.Jenis_Kelamin==='P'?'selected':''}>P</option></select></div></div>
+        <button type="submit" class="btn btn-primary btn-block">Simpan Siswa</button></form>`);
+    }
+    async function submitStudentForm(e, idSiswa) { e.preventDefault(); showLoading(true,'Menyimpan...'); const r = await callApi('saveStudent', STATE.token, { idSiswa, idKelas: $('fSisKelas').value, namaSiswa: $('fSisNama').value, nisn: $('fSisNisn').value, jenisKelamin: $('fSisJK').value }); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success) { closeModal(); STATE.cache.dashboard = null; renderTeacherKelasSiswa(true); } }
+    async function doDeleteStudent(id) { if (!confirm('Hapus siswa?')) return; showLoading(true,'Menghapus...'); const r = await callApi('deleteStudent', STATE.token, id); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success) { STATE.cache.dashboard = null; renderTeacherKelasSiswa(true); } }
+    function openImportSiswaModal() {
+      openModal('Impor Siswa (Excel / CSV)', `<p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">Kolom wajib: <strong>NISN, Nama_Siswa, Jenis_Kelamin (L/P)</strong>.</p>
+        <div class="flex-row" style="margin-bottom:12px;"><button type="button" class="btn btn-outline btn-sm" onclick="exportTableData('Template_Siswa',['NISN','Nama_Siswa','Jenis_Kelamin'],[['0012345','Contoh Siswa','L']],'xlsx')">Template Excel</button><button type="button" class="btn btn-outline btn-sm" onclick="exportTableData('Template_Siswa',['NISN','Nama_Siswa','Jenis_Kelamin'],[['0012345','Contoh Siswa','L']],'csv')">Template CSV</button></div>
+        <form onsubmit="submitImportSiswa(event)"><div class="form-group"><label class="form-label">Kelas Tujuan</label><select id="impKelas" class="form-control" required>${STATE.cache.kelasList.map(k => `<option value="${k.ID_Kelas}">${esc(k.Nama_Kelas)}</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label">Pilih File (.xlsx, .xls, .csv)</label><input id="impFile" type="file" class="form-control" accept=".xlsx,.xls,.csv" required /></div><button type="submit" class="btn btn-accent btn-block">Impor Siswa</button></form>`);
+    }
+    async function submitImportSiswa(e) {
+      e.preventDefault(); const file = $('impFile').files[0]; if (!file) return; showLoading(true, 'Mengimpor siswa...');
+      try {
+        const rows = await parseSpreadsheetFile(file);
+        const res = await callApi('importStudentsBatch', STATE.token, $('impKelas').value, rows);
+        if (!res.success) return toast(res.message, 'error');
+        closeModal(); toast(res.message, 'success'); STATE.cache.dashboard = null; renderTeacherKelasSiswa(true);
+      } catch (err) { toast(err.message, 'error'); } finally { showLoading(false); }
+    }
+
+    /* ----- MATERI ----- */
+    async function renderTeacherMateri(force = false) {
+      if (force || !STATE.cache.materiList.length) {
+        showLoading(true, 'Memuat materi...'); const r = await callApi('getMaterials', STATE.token); showLoading(false);
+        STATE.cache.materiList = r.materiList || [];
+      }
+      $('teacherMain').innerHTML = `<div class="card"><div class="card-header"><div class="card-title">Materi Pembelajaran</div><div class="flex-row"><button class="btn btn-outline btn-sm" onclick="renderTeacherMateri(true)">Segarkan</button><button class="btn btn-primary btn-sm" onclick="openMateriModal()">+ Tambah Materi</button></div></div>
+        <div class="table-responsive"><table><thead><tr><th>Judul</th><th>Jenis</th><th>Kelas</th><th>Tgl Pub</th><th>File / Video</th><th>Aksi</th></tr></thead>
+        <tbody>${STATE.cache.materiList.length ? STATE.cache.materiList.map(m => `<tr><td><strong>${esc(m.Judul)}</strong><div style="font-size:12px;color:var(--text-muted)">${esc(m.Deskripsi)}</div></td><td><span class="badge badge-blue">${esc(m.Jenis)}</span></td><td>${esc(m.Nama_Kelas)}</td><td>${esc(String(m.Tanggal_Publikasi).substring(0,10))}</td>
+          <td>${m.ID_File_Drive?`<button class="btn btn-outline btn-sm" onclick="downloadFromDrive('${m.ID_File_Drive}')">Unduh</button>`:''} ${m.URL_Video?`<a href="${esc(m.URL_Video)}" target="_blank" class="btn btn-outline btn-sm">Video</a>`:''}</td>
+          <td class="flex-row"><button class="btn btn-outline btn-sm" onclick="openMateriModal('${m.ID_Materi}')">Edit</button><button class="btn btn-danger-soft btn-sm" onclick="doDeleteMateri('${m.ID_Materi}')">Hapus</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty-state">Belum ada materi.</td></tr>'}</tbody></table></div></div>`;
+    }
+    function openMateriModal(id) {
+      const m = STATE.cache.materiList.find(x => x.ID_Materi === id) || {};
+      openModal(id ? 'Edit Materi' : 'Tambah Materi', `<form onsubmit="submitMateriForm(event,'${id||''}')">
+        <div class="form-group"><label class="form-label">Judul</label><input id="mJudul" class="form-control" value="${esc(m.Judul||'')}" required /></div>
+        <div class="grid-2"><div class="form-group"><label class="form-label">Kelas</label><select id="mKelas" class="form-control"><option value="SEMUA" ${m.ID_Kelas==='SEMUA'?'selected':''}>Semua Kelas</option>${STATE.cache.kelasList.map(k => `<option value="${k.ID_Kelas}" ${m.ID_Kelas===k.ID_Kelas?'selected':''}>${esc(k.Nama_Kelas)}</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label">Jenis</label><select id="mJenis" class="form-control">${['PDF','Word','PowerPoint','Gambar','Video'].map(j => `<option ${m.Jenis===j?'selected':''}>${j}</option>`).join('')}</select></div></div>
+        <div class="form-group"><label class="form-label">Deskripsi</label><textarea id="mDesk" class="form-control" rows="2">${esc(m.Deskripsi||'')}</textarea></div>
+        <div class="grid-2"><div class="form-group"><label class="form-label">File (maks 8MB)</label><input id="mFile" type="file" class="form-control" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.webp" /></div><div class="form-group"><label class="form-label">URL Video</label><input id="mVideo" class="form-control" value="${esc(m.URL_Video||'')}" placeholder="https://..." /></div></div>
+        <div class="form-group"><label class="form-label">Tgl Publikasi</label><input id="mTgl" type="date" class="form-control" value="${esc(String(m.Tanggal_Publikasi||'').substring(0,10)||new Date().toISOString().substring(0,10))}" /></div>
+        <button type="submit" class="btn btn-primary btn-block">Simpan Materi</button></form>`);
+    }
+    async function submitMateriForm(e, idMateri) {
+      e.preventDefault(); showLoading(true, 'Menyimpan materi...'); const old = STATE.cache.materiList.find(x => x.ID_Materi === idMateri) || {};
+      try {
+        const fileData = await readFileBase64($('mFile'));
+        const res = await callApi('saveMaterial', STATE.token, { idMateri, idKelas: $('mKelas').value, judul: $('mJudul').value, deskripsi: $('mDesk').value, jenis: $('mJenis').value, urlVideo: $('mVideo').value, tanggalPublikasi: $('mTgl').value, existingFileId: old.ID_File_Drive||'', existingFileName: old.Nama_File||'', fileData });
+        if (!res.success) return toast(res.message, 'error');
+        closeModal(); toast(res.message, 'success'); STATE.cache.dashboard = null; renderTeacherMateri(true);
+      } catch (err) { toast(err.message, 'error'); } finally { showLoading(false); }
+    }
+    async function doDeleteMateri(id) { if (!confirm('Hapus materi?')) return; showLoading(true,'Menghapus...'); const r = await callApi('deleteMaterial', STATE.token, id); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success) { STATE.cache.dashboard = null; renderTeacherMateri(true); } }
+
+    /* ----- TUGAS ----- */
+    async function renderTeacherTugas(force = false) {
+      if (force || !STATE.cache.tugasList.length) {
+        showLoading(true, 'Memuat tugas...'); const r = await callApi('getTasks', STATE.token); showLoading(false);
+        STATE.cache.tugasList = r.tugasList || [];
+      }
+      $('teacherMain').innerHTML = `<div class="card"><div class="card-header"><div class="card-title">Manajemen Tugas</div><div class="flex-row"><button class="btn btn-outline btn-sm" onclick="renderTeacherTugas(true)">Segarkan</button><button class="btn btn-primary btn-sm" onclick="openTugasModal()">+ Buat Tugas</button></div></div>
+        <div class="table-responsive"><table><thead><tr><th>Judul</th><th>Kelas</th><th>Jadwal</th><th>Jawaban</th><th>Terkumpul</th><th>Aksi</th></tr></thead>
+        <tbody>${STATE.cache.tugasList.length ? STATE.cache.tugasList.map(t => `<tr><td><strong>${esc(t.Judul)}</strong></td><td>${esc(t.Nama_Kelas)}</td><td style="font-size:12px;">${esc(String(t.Tanggal_Mulai).substring(0,10))} s.d. <strong>${esc(String(t.Tenggat).substring(0,10)||'-')}</strong></td><td><span class="badge badge-blue">${esc(t.Jenis_Jawaban)}</span></td><td><span class="badge badge-green">${t.Total_Pengumpul}</span></td>
+          <td class="flex-row"><button class="btn btn-accent btn-sm" onclick="viewTaskSubmissionsModal('${t.ID_Tugas}')">Periksa</button><button class="btn btn-outline btn-sm" onclick="openTugasModal('${t.ID_Tugas}')">Edit</button><button class="btn btn-danger-soft btn-sm" onclick="doDeleteTugas('${t.ID_Tugas}')">Hapus</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty-state">Belum ada tugas.</td></tr>'}</tbody></table></div></div>`;
+    }
+    function openTugasModal(id) {
+      const t = STATE.cache.tugasList.find(x => x.ID_Tugas === id) || {};
+      openModal(id ? 'Edit Tugas' : 'Buat Tugas', `<form onsubmit="submitTugasForm(event,'${id||''}')">
+        <div class="form-group"><label class="form-label">Judul</label><input id="tJudul" class="form-control" value="${esc(t.Judul||'')}" required /></div>
+        <div class="grid-2"><div class="form-group"><label class="form-label">Kelas</label><select id="tKelas" class="form-control"><option value="SEMUA" ${t.ID_Kelas==='SEMUA'?'selected':''}>Semua Kelas</option>${STATE.cache.kelasList.map(k => `<option value="${k.ID_Kelas}" ${t.ID_Kelas===k.ID_Kelas?'selected':''}>${esc(k.Nama_Kelas)}</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label">Jenis Jawaban</label><select id="tJenis" class="form-control">${['Teks & File','Teks Saja','File Saja'].map(j => `<option ${t.Jenis_Jawaban===j?'selected':''}>${j}</option>`).join('')}</select></div></div>
+        <div class="form-group"><label class="form-label">Deskripsi</label><textarea id="tDesk" class="form-control" rows="2">${esc(t.Deskripsi||'')}</textarea></div>
+        <div class="grid-2"><div class="form-group"><label class="form-label">Mulai</label><input id="tMulai" type="date" class="form-control" value="${esc(String(t.Tanggal_Mulai||'').substring(0,10)||new Date().toISOString().substring(0,10))}" /></div><div class="form-group"><label class="form-label">Tenggat</label><input id="tTenggat" type="date" class="form-control" value="${esc(String(t.Tenggat||'').substring(0,10))}" /></div></div>
+        <div class="form-group"><label class="form-label">Lampiran (maks 8MB)</label><input id="tFile" type="file" class="form-control" /></div>
+        <button type="submit" class="btn btn-primary btn-block">Simpan Tugas</button></form>`);
+    }
+    async function submitTugasForm(e, idTugas) {
+      e.preventDefault(); showLoading(true, 'Menyimpan tugas...'); const old = STATE.cache.tugasList.find(x => x.ID_Tugas === idTugas) || {};
+      try {
+        const fileData = await readFileBase64($('tFile'));
+        const res = await callApi('saveTask', STATE.token, { idTugas, idKelas: $('tKelas').value, judul: $('tJudul').value, deskripsi: $('tDesk').value, jenisJawaban: $('tJenis').value, tanggalMulai: $('tMulai').value, tenggat: $('tTenggat').value, existingFileId: old.ID_File_Lampiran||'', existingFileName: old.Nama_File_Lampiran||'', fileData });
+        if (!res.success) return toast(res.message, 'error');
+        closeModal(); toast(res.message, 'success'); STATE.cache.dashboard = null; renderTeacherTugas(true);
+      } catch (err) { toast(err.message, 'error'); } finally { showLoading(false); }
+    }
+    async function doDeleteTugas(id) { if (!confirm('Hapus tugas?')) return; showLoading(true,'Menghapus...'); const r = await callApi('deleteTask', STATE.token, id); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success) { STATE.cache.dashboard = null; renderTeacherTugas(true); } }
+    async function viewTaskSubmissionsModal(idTugas) {
+      const t = STATE.cache.tugasList.find(x => x.ID_Tugas === idTugas) || { Judul: 'Tugas' };
+      showLoading(true, 'Memuat pengumpulan...'); const res = await callApi('getTaskSubmissions', STATE.token, idTugas); showLoading(false);
+      if (!res.success) return toast(res.message, 'error');
+      const list = res.submissions || [];
+      openModal('Pengumpulan: ' + t.Judul, !list.length ? '<div class="empty-state">Belum ada pengumpulan.</div>' : `
+        <div class="table-responsive"><table><thead><tr><th>Siswa</th><th>Jawaban</th><th>Nilai &amp; Komentar</th><th>Aksi</th></tr></thead>
+        <tbody>${list.map(p => `<tr><td><strong>${esc(p.Nama_Siswa)}</strong><div style="font-size:11px;color:var(--text-muted)">${esc(p.Waktu_Mulai)}</div></td>
+          <td><span class="badge ${p.Status==='DIKUMPULKAN'?'badge-green':'badge-amber'}">${esc(p.Status)}</span><div style="font-size:12px;margin-top:4px;">${esc(p.Jawaban_Teks||'')}</div>${p.ID_File_Jawaban?`<button class="btn btn-outline btn-sm" style="margin-top:4px;" onclick="downloadFromDrive('${p.ID_File_Jawaban}')">Unduh</button>`:''}</td>
+          <td><input id="nil_${p.ID_Pengumpulan}" type="number" min="0" max="100" class="form-control" style="width:76px;margin-bottom:4px;" value="${esc(p.Nilai)}" /><input id="kom_${p.ID_Pengumpulan}" class="form-control" value="${esc(p.Komentar_Guru||'')}" placeholder="Komentar" /></td>
+          <td class="flex-row"><button class="btn btn-primary btn-sm" onclick="doGradeTask('${p.ID_Pengumpulan}','${idTugas}')">Simpan</button><button class="btn btn-warning-soft btn-sm" onclick="doUnlockTask('${p.ID_Pengumpulan}','${idTugas}')">Buka Kunci</button></td></tr>`).join('')}</tbody></table></div>`);
+    }
+    async function doGradeTask(idP, idT) { showLoading(true,'Menyimpan...'); const r = await callApi('gradeTaskSubmission', STATE.token, idP, $('nil_'+idP).value, $('kom_'+idP).value); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success) viewTaskSubmissionsModal(idT); }
+    async function doUnlockTask(idP, idT) { showLoading(true,'Membuka kunci...'); const r = await callApi('unlockTaskSubmission', STATE.token, idP); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success) viewTaskSubmissionsModal(idT); }
+
+    /* ----- BANK SOAL (ABCDE + UPLOAD) & UJIAN ----- */
+    async function renderTeacherUjian(sub = 'ujian', force = false) {
+      if (force || (!STATE.cache.ujianList.length && !STATE.cache.soalList.length)) {
+        showLoading(true, 'Memuat bank soal & ujian...');
+        const [uRes, bRes] = await Promise.all([callApi('getExams', STATE.token), callApi('getQuestionBank', STATE.token)]);
+        showLoading(false);
+        STATE.cache.ujianList = uRes.ujianList || []; STATE.cache.soalList = bRes.soalList || [];
+      }
+      $('teacherMain').innerHTML = `
+        <div class="subtabs">
+          <button class="subtab ${sub==='ujian'?'active':''}" onclick="renderTeacherUjian('ujian')">Daftar Ujian (${STATE.cache.ujianList.length})</button>
+          <button class="subtab ${sub==='bank'?'active':''}" onclick="renderTeacherUjian('bank')">Bank Soal (${STATE.cache.soalList.length})</button>
+          <button class="btn btn-outline btn-sm" onclick="renderTeacherUjian('${sub}', true)">Segarkan</button>
+        </div>
+        <div id="ujianSubContent"></div>`;
+      if (sub === 'ujian') {
+        $('ujianSubContent').innerHTML = `<div class="card"><div class="card-header"><div class="card-title">Daftar Ujian Online</div><button class="btn btn-primary btn-sm" onclick="openExamModal()">+ Buat Ujian</button></div>
+          <div class="table-responsive"><table><thead><tr><th>Judul</th><th>Kelas</th><th>Soal / Durasi</th><th>Jadwal</th><th>Peserta</th><th>Aksi</th></tr></thead>
+          <tbody>${STATE.cache.ujianList.length ? STATE.cache.ujianList.map(u => `<tr><td><strong>${esc(u.Judul)}</strong> <span class="badge ${u.Status==='Aktif'?'badge-green':'badge-gray'}">${esc(u.Status)}</span></td><td>${esc(u.Nama_Kelas)}</td><td>${u.Jumlah_Soal} / ${u.Durasi_Menit}m</td><td style="font-size:11.5px;">${esc(u.Waktu_Mulai||'Bebas')} s.d. ${esc(u.Waktu_Selesai||'Bebas')}</td><td><span class="badge badge-blue">${u.Total_Peserta}</span></td>
+            <td class="flex-row"><button class="btn btn-accent btn-sm" onclick="openExamMonitoringModal('${u.ID_Ujian}')">Hasil &amp; Kunci</button><button class="btn btn-outline btn-sm" onclick="openExamModal('${u.ID_Ujian}')">Edit</button><button class="btn btn-danger-soft btn-sm" onclick="doDeleteExam('${u.ID_Ujian}')">Hapus</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty-state">Belum ada ujian.</td></tr>'}</tbody></table></div></div>`;
+      } else {
+        $('ujianSubContent').innerHTML = `<div class="card"><div class="card-header"><div class="card-title">Bank Soal (Pilihan A–E &amp; 5 Tipe)</div><div class="flex-row"><button class="btn btn-accent btn-sm" onclick="openImportSoalModal()">Upload Soal (Excel/CSV)</button><button class="btn btn-primary btn-sm" onclick="openQuestionModal()">+ Tambah Soal</button></div></div>
+          <div class="table-responsive"><table><thead><tr><th>Mapel / Topik</th><th>Jenis</th><th>Pertanyaan</th><th>Kunci</th><th>Bobot</th><th>Aksi</th></tr></thead>
+          <tbody>${STATE.cache.soalList.length ? STATE.cache.soalList.map(q => `<tr><td><strong>${esc(q.Mata_Pelajaran)}</strong><div style="font-size:11px;color:var(--text-muted)">${esc(q.Topik)}</div></td><td><span class="badge badge-blue">${esc(q.Jenis_Soal)}</span></td><td>${esc(q.Pertanyaan).substring(0,85)}</td><td style="font-size:12px;">${esc(q.Kunci_Jawaban)}</td><td>${q.Bobot}</td>
+            <td class="flex-row"><button class="btn btn-outline btn-sm" onclick="openQuestionModal('${q.ID_Soal}')">Edit</button><button class="btn btn-danger-soft btn-sm" onclick="doDeleteQuestion('${q.ID_Soal}')">Hapus</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty-state">Bank soal kosong. Silakan Tambah atau Upload Soal.</td></tr>'}</tbody></table></div></div>`;
+      }
+    }
+
+    function openImportSoalModal() {
+      const hdr = ['Mata_Pelajaran','Topik','Jenis_Soal','Pertanyaan','Opsi_A','Opsi_B','Opsi_C','Opsi_D','Opsi_E','Kunci_Jawaban','Bobot'];
+      const sample = [
+        ['IPA','Tata Surya','PG','Planet terdekat dari matahari adalah...','Merkurius','Venus','Bumi','Mars','Jupiter','A',1],
+        ['IPA','Tata Surya','PG_KOMPLEKS','Pilih planet berbatu:','Merkurius','Bumi','Saturnus','Mars','Neptunus','A,B,D',2],
+        ['IPA','Tata Surya','BENAR_SALAH','Matahari adalah sebuah bintang.','','','','','','Benar',1],
+        ['IPS','Geografi','ISIAN','Ibu kota Indonesia saat ini adalah...','','','','','','Jakarta|DKI Jakarta',1],
+        ['BI','Paragraf','URAIAN','Jelaskan pengertian kalimat utama!','','','','','','',5]
+      ];
+      window._dlTplSoal = fmt => exportTableData('Template_Upload_Soal_ABCDE', hdr, sample, fmt);
+      openModal('Upload Soal Massal (Excel / CSV)', `
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">Unduh template di bawah agar format kolom (<strong>Opsi_A s.d. Opsi_E</strong> &amp; 5 jenis soal) sesuai otomatis:</p>
+        <div class="flex-row" style="margin-bottom:14px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="_dlTplSoal('xlsx')">Unduh Template Excel (.xlsx)</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="_dlTplSoal('csv')">Unduh Template CSV</button>
+        </div>
+        <form onsubmit="submitImportSoal(event)">
+          <div class="form-group"><label class="form-label">Pilih File Soal (.xlsx, .xls, .csv)</label><input id="impSoalFile" type="file" class="form-control" accept=".xlsx,.xls,.csv" required /></div>
+          <button type="submit" class="btn btn-accent btn-block">Upload ke Bank Soal</button>
+        </form>`);
+    }
+    async function submitImportSoal(e) {
+      e.preventDefault(); const file = $('impSoalFile').files[0]; if (!file) return;
+      showLoading(true, 'Membaca & mengunggah soal...');
+      try {
+        const rows = await parseSpreadsheetFile(file);
+        const res = await callApi('importQuestionsBatch', STATE.token, rows);
+        if (!res.success) return toast(res.message, 'error');
+        closeModal(); toast(res.message, 'success'); renderTeacherUjian('bank', true);
+      } catch (err) { toast(err.message, 'error'); } finally { showLoading(false); }
+    }
+
+    function openQuestionModal(id) {
+      const q = STATE.cache.soalList.find(x => x.ID_Soal === id) || { Jenis_Soal: 'PG', Bobot: 1, Opsi_JSON: '[]' };
+      let op = []; try { op = JSON.parse(q.Opsi_JSON || '[]'); } catch (e) {}
+      const getO = k => (op.find(o => o.key === k) || {}).text || '';
+      openModal(id ? 'Edit Soal' : 'Tambah Soal', `<form onsubmit="submitQuestionForm(event,'${id||''}')">
+        <div class="grid-3"><div class="form-group"><label class="form-label">Mapel</label><input id="qMapel" class="form-control" value="${esc(q.Mata_Pelajaran||'Umum')}" required /></div><div class="form-group"><label class="form-label">Topik</label><input id="qTopik" class="form-control" value="${esc(q.Topik||'')}" /></div><div class="form-group"><label class="form-label">Bobot</label><input id="qBobot" type="number" min="1" class="form-control" value="${q.Bobot||1}" /></div></div>
+        <div class="form-group"><label class="form-label">Jenis Soal</label><select id="qJenis" class="form-control" onchange="toggleQuestionFields()">
+          <option value="PG" ${q.Jenis_Soal==='PG'?'selected':''}>Pilihan Ganda (A–E)</option><option value="PG_KOMPLEKS" ${q.Jenis_Soal==='PG_KOMPLEKS'?'selected':''}>PG Kompleks (A–E)</option>
+          <option value="BENAR_SALAH" ${q.Jenis_Soal==='BENAR_SALAH'?'selected':''}>Benar / Salah</option><option value="ISIAN" ${q.Jenis_Soal==='ISIAN'?'selected':''}>Isian Singkat</option><option value="URAIAN" ${q.Jenis_Soal==='URAIAN'?'selected':''}>Uraian</option>
+        </select></div>
+        <div class="form-group"><label class="form-label">Pertanyaan</label><textarea id="qTanya" class="form-control" rows="3" required>${esc(q.Pertanyaan||'')}</textarea></div>
+        <div class="form-group"><label class="form-label">Gambar (Opsional)</label><input id="qImg" type="file" class="form-control" accept="image/*" /></div>
+        <div id="qOpsiWrap" class="grid-2">
+          <div class="form-group"><label class="form-label">Opsi A</label><input id="optA" class="form-control" value="${esc(getO('A'))}" /></div><div class="form-group"><label class="form-label">Opsi B</label><input id="optB" class="form-control" value="${esc(getO('B'))}" /></div>
+          <div class="form-group"><label class="form-label">Opsi C</label><input id="optC" class="form-control" value="${esc(getO('C'))}" /></div><div class="form-group"><label class="form-label">Opsi D</label><input id="optD" class="form-control" value="${esc(getO('D'))}" /></div>
+          <div class="form-group"><label class="form-label">Opsi E</label><input id="optE" class="form-control" value="${esc(getO('E'))}" /></div>
+        </div>
+        <div id="qKunciWrap" class="form-group"><label class="form-label" id="qKunciLabel">Kunci Jawaban</label><input id="qKunci" class="form-control" value="${esc(q.Kunci_Jawaban||'')}" /></div>
+        <button type="submit" class="btn btn-primary btn-block">Simpan Soal</button></form>`);
+      toggleQuestionFields();
+    }
+    function toggleQuestionFields() {
+      const j = $('qJenis').value;
+      $('qOpsiWrap').classList.toggle('hidden', j !== 'PG' && j !== 'PG_KOMPLEKS');
+      $('qKunciWrap').classList.toggle('hidden', j === 'URAIAN');
+      $('qKunciLabel').textContent = j==='PG' ? 'Kunci (A/B/C/D/E)' : j==='PG_KOMPLEKS' ? 'Kunci (pisahkan koma, misal: A,C,E)' : j==='BENAR_SALAH' ? 'Kunci (Benar / Salah)' : 'Kunci (pisahkan alternatif dengan |)';
+    }
+    async function submitQuestionForm(e, idSoal) {
+      e.preventDefault(); const j = $('qJenis').value, old = STATE.cache.soalList.find(x => x.ID_Soal === idSoal) || {};
+      let opsi = [];
+      if (j === 'PG' || j === 'PG_KOMPLEKS') ['A','B','C','D','E'].forEach(k => { const v = $('opt'+k).value.trim(); if (v) opsi.push({ key: k, text: v }); });
+      else if (j === 'BENAR_SALAH') opsi = [{ key: 'Benar', text: 'Benar' }, { key: 'Salah', text: 'Salah' }];
+      let kunci = $('qKunci').value.trim();
+      if (j === 'PG_KOMPLEKS') kunci = kunci.split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+      else if (j === 'PG') kunci = kunci.toUpperCase();
+      showLoading(true, 'Menyimpan soal...');
+      try {
+        const fileData = await readFileBase64($('qImg'));
+        const res = await callApi('saveQuestion', STATE.token, { idSoal, mataPelajaran: $('qMapel').value, topik: $('qTopik').value, jenisSoal: j, pertanyaan: $('qTanya').value, opsi, kunciJawaban: kunci, bobot: $('qBobot').value, existingImageId: old.ID_Gambar_Drive||'', fileData });
+        if (!res.success) return toast(res.message, 'error');
+        closeModal(); toast(res.message, 'success'); renderTeacherUjian('bank', true);
+      } catch (err) { toast(err.message, 'error'); } finally { showLoading(false); }
+    }
+    async function doDeleteQuestion(id) { if (!confirm('Hapus soal?')) return; showLoading(true,'Menghapus...'); const r = await callApi('deleteQuestion', STATE.token, id); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success) renderTeacherUjian('bank', true); }
+
+    function openExamModal(id) {
+      const u = STATE.cache.ujianList.find(x => x.ID_Ujian === id) || {};
+      let sel = []; try { sel = JSON.parse(u.Daftar_ID_Soal_JSON || '[]'); } catch (e) {}
+      openModal(id ? 'Edit Ujian' : 'Buat Ujian', `<form onsubmit="submitExamForm(event,'${id||''}')">
+        <div class="form-group"><label class="form-label">Judul Ujian</label><input id="uJudul" class="form-control" value="${esc(u.Judul||'')}" required /></div>
+        <div class="grid-2"><div class="form-group"><label class="form-label">Kelas</label><select id="uKelas" class="form-control"><option value="SEMUA" ${u.ID_Kelas==='SEMUA'?'selected':''}>Semua Kelas</option>${STATE.cache.kelasList.map(k => `<option value="${k.ID_Kelas}" ${u.ID_Kelas===k.ID_Kelas?'selected':''}>${esc(k.Nama_Kelas)}</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label">Durasi (Menit)</label><input id="uDurasi" type="number" min="1" class="form-control" value="${u.Durasi_Menit||60}" required /></div></div>
+        <div class="grid-2"><div class="form-group"><label class="form-label">Mulai</label><input id="uMulai" type="datetime-local" class="form-control" value="${esc(String(u.Waktu_Mulai||'').replace(' ','T').substring(0,16))}" /></div><div class="form-group"><label class="form-label">Selesai</label><input id="uSelesai" type="datetime-local" class="form-control" value="${esc(String(u.Waktu_Selesai||'').replace(' ','T').substring(0,16))}" /></div></div>
+        <div class="grid-2"><div class="form-group"><label class="form-label">Jumlah Soal</label><input id="uJml" type="number" min="1" class="form-control" value="${u.Jumlah_Soal||10}" /></div><div class="form-group"><label class="form-label">Ambil Acak Otomatis</label><input id="uAutoPick" type="number" min="0" class="form-control" placeholder="Opsional" /></div></div>
+        <div class="flex-row" style="margin-bottom:10px;"><label><input id="uAcakSoal" type="checkbox" ${u.Acak_Soal!=='TIDAK'?'checked':''}/> Acak Soal</label><label><input id="uAcakOpsi" type="checkbox" ${u.Acak_Opsi!=='TIDAK'?'checked':''}/> Acak Opsi</label><label><input id="uTampilNilai" type="checkbox" ${u.Tampil_Nilai!=='TIDAK'?'checked':''}/> Tampil Nilai</label></div>
+        <div class="form-group"><label class="form-label">Pilih Soal (${STATE.cache.soalList.length})</label><div style="max-height:140px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px;">${STATE.cache.soalList.map(q => `<label style="display:flex;gap:7px;font-size:12.5px;margin-bottom:5px;"><input type="checkbox" class="u-soal-cb" value="${q.ID_Soal}" ${sel.includes(q.ID_Soal)?'checked':''}/><span><span class="badge badge-blue">${esc(q.Jenis_Soal)}</span> ${esc(q.Pertanyaan).substring(0,65)}</span></label>`).join('')}</div></div>
+        <button type="submit" class="btn btn-primary btn-block">Simpan Ujian</button></form>`);
+    }
+    async function submitExamForm(e, idUjian) {
+      e.preventDefault(); const soalIds = Array.from(document.querySelectorAll('.u-soal-cb:checked')).map(c => c.value);
+      showLoading(true, 'Menyimpan ujian...');
+      const r = await callApi('saveExam', STATE.token, { idUjian, judul: $('uJudul').value, idKelas: $('uKelas').value, durasiMenit: $('uDurasi').value, waktuMulai: $('uMulai').value.replace('T',' '), waktuSelesai: $('uSelesai').value.replace('T',' '), jumlahSoal: $('uJml').value, autoPickCount: $('uAutoPick').value, acakSoal: $('uAcakSoal').checked, acakOpsi: $('uAcakOpsi').checked, tampilNilai: $('uTampilNilai').checked, soalIds });
+      showLoading(false); toast(r.message, r.success?'success':'error');
+      if (r.success) { closeModal(); STATE.cache.dashboard = null; renderTeacherUjian('ujian', true); }
+    }
+    async function doDeleteExam(id) { if (!confirm('Hapus ujian?')) return; showLoading(true,'Menghapus...'); const r = await callApi('deleteExam', STATE.token, id); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success) { STATE.cache.dashboard = null; renderTeacherUjian('ujian', true); } }
+    async function openExamMonitoringModal(idUjian) {
+      const u = STATE.cache.ujianList.find(x => x.ID_Ujian === idUjian) || { Judul: 'Ujian' };
+      showLoading(true, 'Memuat peserta...'); const res = await callApi('getExamMonitoring', STATE.token, idUjian); showLoading(false);
+      if (!res.success) return toast(res.message, 'error');
+      const list = res.attempts || [];
+      openModal('Hasil & Kunci: ' + u.Judul, !list.length ? '<div class="empty-state">Belum ada peserta.</div>' : `
+        <div class="table-responsive"><table><thead><tr><th>Siswa</th><th>Status</th><th>Nilai</th><th>Aksi</th></tr></thead>
+        <tbody>${list.map(a => `<tr><td><strong>${esc(a.Nama_Siswa)}</strong><div style="font-size:11px;color:var(--text-muted)">${esc(a.Waktu_Mulai)}</div></td><td><span class="badge ${a.Status==='SELESAI'?'badge-green':'badge-amber'}">${esc(a.Status)}</span></td><td><strong>${a.Total_Nilai}</strong></td>
+        <td class="flex-row">${a.Status==='SELESAI'?`<button class="btn btn-primary btn-sm" onclick="openManualGradingModal('${a.ID_Pengerjaan}','${idUjian}')">Koreksi</button>`:''}<button class="btn btn-warning-soft btn-sm" onclick="doUnlockExam('${a.ID_Pengerjaan}','DEVICE','${idUjian}')">Buka Kunci</button><button class="btn btn-danger-soft btn-sm" onclick="doUnlockExam('${a.ID_Pengerjaan}','RETAKE','${idUjian}')">Ulang</button></td></tr>`).join('')}</tbody></table></div>`);
+    }
+    async function doUnlockExam(idP, mode, idU) { showLoading(true,'Memproses...'); const r = await callApi('unlockExamAttempt', STATE.token, idP, mode); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success) openExamMonitoringModal(idU); }
+    async function openManualGradingModal(idP, idU) {
+      showLoading(true, 'Memuat jawaban...'); const res = await callApi('getExamAttemptAnswersForGrading', STATE.token, idP); showLoading(false);
+      if (!res.success) return toast(res.message, 'error');
+      openModal('Koreksi: ' + res.attempt.Nama_Siswa, `<form onsubmit="submitManualGrading(event,'${idP}','${idU}')">
+        ${res.answers.map((a, i) => `<div style="border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:9px;"><div style="font-size:12px;color:var(--text-muted);">${i+1}. [${esc(a.Jenis_Soal)}] Maks: ${a.Bobot_Maks}</div><div style="font-weight:600;margin:4px 0;">${esc(a.Pertanyaan)}</div><div style="font-size:13px;background:#f8fafc;padding:7px;border-radius:6px;"><strong>Jawaban:</strong> ${esc(a.Jawaban_Siswa||'(Kosong)')}</div>
+        <div class="grid-2" style="margin-top:7px;"><div><label class="form-label">Skor</label><input type="number" step="0.5" min="0" max="${a.Bobot_Maks}" class="form-control mg-skor" data-id="${a.ID_Jawaban}" value="${a.Skor}" /></div><div><label class="form-label">Komentar</label><input class="form-control mg-kom" data-id="${a.ID_Jawaban}" value="${esc(a.Komentar_Guru)}" /></div></div></div>`).join('')}
+        <button type="submit" class="btn btn-accent btn-block">Simpan Koreksi</button></form>`);
+    }
+    async function submitManualGrading(e, idP, idU) {
+      e.preventDefault(); const upd = Array.from(document.querySelectorAll('.mg-skor')).map(el => ({ idJawaban: el.dataset.id, skor: el.value, komentar: document.querySelector(`.mg-kom[data-id="${el.dataset.id}"]`).value }));
+      showLoading(true, 'Menyimpan...'); const r = await callApi('saveManualExamGrades', STATE.token, idP, upd); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success) openExamMonitoringModal(idU);
+    }
+
+    /* ----- ABSENSI, LAPORAN & PENGATURAN ----- */
+    function renderTeacherAbsensi() {
+      const today = new Date().toISOString().substring(0, 10);
+      $('teacherMain').innerHTML = `
+        <div class="card"><div class="card-header"><div class="card-title">Input / Edit Absensi</div></div>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div><label class="form-label">Kelas</label><select id="absKelas" class="form-control">${STATE.cache.kelasList.map(k => `<option value="${k.ID_Kelas}">${esc(k.Nama_Kelas)}</option>`).join('')}</select></div>
+            <div><label class="form-label">Tanggal</label><input id="absTgl" type="date" class="form-control" value="${today}" /></div>
+            <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary btn-block" onclick="loadAttendanceForm()">Tampilkan Siswa</button></div>
+          </div><div id="absensiFormArea"></div></div>
+        <div class="card"><div class="card-header"><div class="card-title">Rekap Kehadiran</div><button class="btn btn-outline btn-sm" onclick="exportAbsensi('xlsx')">Ekspor Excel</button></div>
+          <div class="grid-3" style="margin-bottom:12px;"><select id="recKelas" class="form-control"><option value="">Semua Kelas</option>${STATE.cache.kelasList.map(k => `<option value="${k.ID_Kelas}">${esc(k.Nama_Kelas)}</option>`).join('')}</select><input id="recMulai" type="date" class="form-control" /><div class="flex-row"><input id="recSelesai" type="date" class="form-control" style="flex:1"/><button class="btn btn-accent btn-sm" onclick="loadAttendanceRecap()">Filter</button></div></div>
+          <div class="table-responsive"><table><thead><tr><th>Tanggal</th><th>Kelas</th><th>Siswa</th><th>Status</th><th>Ket</th></tr></thead><tbody id="absRecapBody"></tbody></table></div></div>`;
+      if (STATE.cache.kelasList.length) loadAttendanceForm();
+      loadAttendanceRecap();
+    }
+    async function loadAttendanceForm() {
+      const idK = $('absKelas').value, tgl = $('absTgl').value; if (!idK || !tgl) return;
+      showLoading(true, 'Memuat...'); const res = await callApi('getAttendanceSheet', STATE.token, idK, tgl); showLoading(false);
+      if (!res.success) return toast(res.message, 'error');
+      const rows = res.rows || [];
+      $('absensiFormArea').innerHTML = !rows.length ? '<div class="empty-state">Belum ada siswa di kelas ini.</div>' : `
+        <div class="table-responsive"><table><thead><tr><th>Nama Siswa</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>${rows.map(r => `<tr class="abs-row" data-id="${r.idSiswa}" data-nama="${esc(r.namaSiswa)}"><td><strong>${esc(r.namaSiswa)}</strong></td><td><select class="form-control abs-status">${['Hadir','Sakit','Izin','Alpa'].map(st => `<option ${r.status===st?'selected':''}>${st}</option>`).join('')}</select></td><td><input class="form-control abs-ket" value="${esc(r.keterangan)}" /></td></tr>`).join('')}</tbody></table></div>
+        <button class="btn btn-accent" style="margin-top:10px;" onclick="saveAttendanceNow('${idK}','${tgl}')">Simpan Absensi</button>`;
+    }
+    async function saveAttendanceNow(idK, tgl) {
+      const entries = Array.from(document.querySelectorAll('.abs-row')).map(tr => ({ idSiswa: tr.dataset.id, namaSiswa: tr.dataset.nama, status: tr.querySelector('.abs-status').value, keterangan: tr.querySelector('.abs-ket').value }));
+      showLoading(true, 'Menyimpan...'); const r = await callApi('saveAttendanceBatch', STATE.token, idK, tgl, entries); showLoading(false);
+      toast(r.message, r.success?'success':'error'); if (r.success) { STATE.cache.dashboard = null; loadAttendanceRecap(); }
+    }
+    async function loadAttendanceRecap() {
+      const res = await callApi('getAttendanceRecap', STATE.token, { idKelas: $('recKelas')?.value||'', tglMulai: $('recMulai')?.value||'', tglSelesai: $('recSelesai')?.value||'' });
+      if (!res.success) return;
+      STATE.cache.absensiRecap = res.rows || [];
+      $('absRecapBody').innerHTML = STATE.cache.absensiRecap.length ? STATE.cache.absensiRecap.map(r => `<tr><td>${esc(r.Tanggal)}</td><td>${esc(r.Nama_Kelas)}</td><td>${esc(r.Nama_Siswa)}</td><td><span class="badge badge-blue">${esc(r.Status_Kehadiran)}</span></td><td>${esc(r.Keterangan)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty-state">Kosong.</td></tr>';
+    }
+    function exportAbsensi(fmt) { exportTableData('Rekap_Absensi', ['Tanggal','Kelas','Siswa','Status','Keterangan'], STATE.cache.absensiRecap.map(r => [r.Tanggal, r.Nama_Kelas, r.Nama_Siswa, r.Status_Kehadiran, r.Keterangan]), fmt); }
+
+    function renderTeacherLaporan() {
+      $('teacherMain').innerHTML = `
+        <div class="card"><div class="card-header"><div class="card-title">Filter Laporan &amp; Penilaian</div><div class="flex-row"><button class="btn btn-accent btn-sm" onclick="openManualGradeModal()">+ Nilai Manual</button><button class="btn btn-outline btn-sm" onclick="doExportLaporan('xlsx')">Excel</button><button class="btn btn-primary btn-sm" onclick="doPrintLaporanPDF()">PDF</button></div></div>
+          <div class="grid-3"><select id="lapKelas" class="form-control"><option value="">Semua Kelas</option>${STATE.cache.kelasList.map(k => `<option value="${k.ID_Kelas}">${esc(k.Nama_Kelas)}</option>`).join('')}</select><input id="lapNama" class="form-control" placeholder="Cari siswa..." /><select id="lapSumber" class="form-control"><option value="">Semua Aktivitas</option><option value="TUGAS">Tugas</option><option value="UJIAN">Ujian</option><option value="MANUAL">Manual</option></select><input id="lapMulai" type="date" class="form-control" /><input id="lapSelesai" type="date" class="form-control" /><button class="btn btn-primary" onclick="loadLaporanData()">Terapkan</button></div></div>
+        <div class="grid-2"><div class="card"><div class="card-header"><div class="card-title">Rata-Rata Siswa</div></div><div class="table-responsive"><table><thead><tr><th>Siswa</th><th>Kelas</th><th>Jml</th><th>Rata2</th></tr></thead><tbody id="lapAvgBody"></tbody></table></div></div>
+        <div class="card"><div class="card-header"><div class="card-title">Riwayat Nilai</div></div><div class="table-responsive"><table><thead><tr><th>Tgl</th><th>Siswa</th><th>Aktivitas</th><th>Nilai</th></tr></thead><tbody id="lapDetailBody"></tbody></table></div></div></div>`;
+      loadLaporanData();
+    }
+    async function loadLaporanData() {
+      const res = await callApi('getGradesAndReport', STATE.token, { idKelas: $('lapKelas').value, namaSiswa: $('lapNama').value, sumber: $('lapSumber').value, tglMulai: $('lapMulai').value, tglSelesai: $('lapSelesai').value });
+      if (!res.success) return toast(res.message, 'error');
+      STATE.cache.laporanRows = res.grades || [];
+      $('lapAvgBody').innerHTML = (res.studentAverages||[]).length ? res.studentAverages.map(a => `<tr><td><strong>${esc(a.namaSiswa)}</strong></td><td>${esc(a.namaKelas)}</td><td>${a.count}</td><td><span class="badge badge-green">${a.rataRata}</span></td></tr>`).join('') : '<tr><td colspan="4" class="empty-state">Belum ada nilai.</td></tr>';
+      $('lapDetailBody').innerHTML = STATE.cache.laporanRows.length ? STATE.cache.laporanRows.map(g => `<tr><td style="font-size:11px;">${esc(g.Tanggal_Pendek)}</td><td><strong>${esc(g.Nama_Siswa)}</strong></td><td><span class="badge badge-blue">${esc(g.Sumber)}</span> ${esc(g.Judul_Aktivitas)}</td><td><strong>${g.Nilai}</strong></td></tr>`).join('') : '<tr><td colspan="4" class="empty-state">Belum ada riwayat.</td></tr>';
+    }
+    function openManualGradeModal() { openModal('Nilai Manual', `<form onsubmit="submitManualGrade(event)"><div class="form-group"><label class="form-label">Siswa</label><select id="mgSiswa" class="form-control" required>${STATE.cache.siswaList.map(s => `<option value="${s.ID_Siswa}">${esc(s.Nama_Siswa)} (${esc(s.Nama_Kelas)})</option>`).join('')}</select></div><div class="form-group"><label class="form-label">Aktivitas</label><input id="mgJudul" class="form-control" required /></div><div class="form-group"><label class="form-label">Nilai (0-100)</label><input id="mgNilai" type="number" min="0" max="100" class="form-control" required /></div><div class="form-group"><label class="form-label">Komentar</label><input id="mgKom" class="form-control" /></div><button type="submit" class="btn btn-primary btn-block">Simpan</button></form>`); }
+    async function submitManualGrade(e) { e.preventDefault(); showLoading(true,'Menyimpan...'); const r = await callApi('saveManualGrade', STATE.token, { idSiswa: $('mgSiswa').value, judul: $('mgJudul').value, nilai: $('mgNilai').value, komentar: $('mgKom').value }); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success) { closeModal(); loadLaporanData(); } }
+    function doExportLaporan(fmt) { exportTableData('Laporan_Nilai', ['Tanggal','Kelas','Siswa','Sumber','Aktivitas','Nilai','Komentar'], STATE.cache.laporanRows.map(g => [g.Tanggal_Pendek, g.Nama_Kelas, g.Nama_Siswa, g.Sumber, g.Judul_Aktivitas, g.Nilai, g.Komentar]), fmt); }
+    function doPrintLaporanPDF() { printReportPDF('Laporan Nilai Siswa', ['Tanggal','Kelas','Siswa','Sumber','Aktivitas','Nilai','Komentar'], STATE.cache.laporanRows.map(g => [g.Tanggal_Pendek, g.Nama_Kelas, g.Nama_Siswa, g.Sumber, g.Judul_Aktivitas, g.Nilai, g.Komentar])); }
+
+    async function renderTeacherPengaturan() {
+      const info = STATE.cache.dashboard?.systemInfo || (await callApi('getTeacherDashboardData', STATE.token)).systemInfo || {};
+      $('teacherMain').innerHTML = `<div class="grid-2"><div class="card"><div class="card-header"><div class="card-title">Profil &amp; Password Guru</div></div><form onsubmit="submitUpdateGuru(event)">
+        <div class="form-group"><label class="form-label">Nama Guru</label><input id="pgNama" class="form-control" value="${esc(info.guruNama||'')}" required /></div>
+        <div class="form-group"><label class="form-label">Username</label><input id="pgUser" class="form-control" value="${esc(info.guruUsername||'')}" required /></div>
+        <div class="form-group"><label class="form-label">Password Lama</label><input id="pgOld" type="password" class="form-control" /></div>
+        <div class="form-group"><label class="form-label">Password Baru</label><input id="pgNew" type="password" class="form-control" /></div>
+        <button type="submit" class="btn btn-primary">Simpan Akun</button></form></div>
+        <div class="card"><div class="card-header"><div class="card-title">Backup Database</div></div><p style="font-size:13.5px;color:var(--text-muted);margin-bottom:14px;">Buat salinan Spreadsheet ke folder Drive <strong>E-GURU/Laporan</strong>.</p><button class="btn btn-accent" onclick="doBackupDb()">Buat Backup Sekarang</button></div></div>`;
+    }
+    async function submitUpdateGuru(e) { e.preventDefault(); showLoading(true,'Menyimpan...'); const r = await callApi('updateTeacherAccount', STATE.token, { nama: $('pgNama').value, username: $('pgUser').value, oldPassword: $('pgOld').value, newPassword: $('pgNew').value }); showLoading(false); toast(r.message, r.success?'success':'error'); if (r.success && r.user) { STATE.user = r.user; $('teacherBadge').textContent = r.user.nama; STATE.cache.dashboard = null; } }
+    async function doBackupDb() { showLoading(true,'Membuat backup...'); const r = await callApi('backupDatabase', STATE.token); showLoading(false); toast(r.message, r.success?'success':'error'); }
+
+    /* ================= STUDENT PORTAL (1-REQUEST BOOTSTRAP) ================= */
+    async function initStudentShell() {
+      switchView('SISWA'); $('stuHeaderClass').textContent = STATE.kelas.namaKelas + ' (' + (STATE.kelas.tahunAjaran || '') + ')';
+      showLoading(true, 'Memuat portal kelas...');
+      try {
+        const boot = await callApi('getStudentBootstrap', STATE.token);
+        if (boot?.success) { STATE.cache.materiList = boot.materiList || []; STATE.cache.tugasList = boot.tugasList || []; STATE.cache.ujianList = boot.ujianList || []; }
+      } catch (e) {}
+      showLoading(false);
+      navStudent('home');
+    }
+
+    function navStudent(tab) { stopExamTimers(); ({ home: renderStudentHome, materi: renderStudentMateri, tugas: renderStudentTugas, ujian: renderStudentUjian })[tab](); }
+
+    function renderStudentHome() {
+      $('studentMain').innerHTML = `
+        <div style="background:linear-gradient(135deg,#2563eb,#10b981);color:#fff;border-radius:16px;padding:20px;margin-bottom:15px;">
+          <h2 style="font-size:19px;margin-bottom:4px;">Selamat Datang, ${esc(STATE.kelas.namaKelas)}</h2>
+          <p style="font-size:13px;opacity:.92;">Pilih menu Materi, Tugas, atau Ujian. Identitas Anda akan dikunci saat mengerjakan Tugas atau Ujian.</p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card" style="cursor:pointer" onclick="navStudent('materi')"><div><div style="font-size:12px;color:var(--text-muted)">Materi</div><div class="stat-value">${STATE.cache.materiList.length}</div></div><div class="stat-icon" style="background:#cffafe;color:#0e7490">M</div></div>
+          <div class="stat-card" style="cursor:pointer" onclick="navStudent('tugas')"><div><div style="font-size:12px;color:var(--text-muted)">Tugas</div><div class="stat-value">${STATE.cache.tugasList.length}</div></div><div class="stat-icon" style="background:#fef3c7;color:#b45309">T</div></div>
+          <div class="stat-card" style="cursor:pointer" onclick="navStudent('ujian')"><div><div style="font-size:12px;color:var(--text-muted)">Ujian</div><div class="stat-value">${STATE.cache.ujianList.length}</div></div><div class="stat-icon" style="background:#dbeafe;color:#1d4ed8">U</div></div>
+        </div>`;
+    }
+
+    async function refreshStudentData() { showLoading(true, 'Menyegarkan...'); const b = await callApi('getStudentBootstrap', STATE.token); showLoading(false); if (b?.success) { STATE.cache.materiList = b.materiList || []; STATE.cache.tugasList = b.tugasList || []; STATE.cache.ujianList = b.ujianList || []; } }
+
+    function renderStudentMateri() {
+      const list = STATE.cache.materiList;
+      $('studentMain').innerHTML = `<div class="card"><div class="card-header"><div class="card-title">Materi Pembelajaran</div><button class="btn btn-outline btn-sm" onclick="refreshStudentData().then(renderStudentMateri)">Segarkan</button></div>
+        ${list.length ? list.map(m => `<div style="border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:9px;"><div class="flex-row between"><strong>${esc(m.Judul)}</strong><span class="badge badge-blue">${esc(m.Jenis)}</span></div><p style="font-size:13px;color:var(--text-muted);margin:5px 0 9px;">${esc(m.Deskripsi)}</p><div class="flex-row">${m.ID_File_Drive?`<button class="btn btn-primary btn-sm" onclick="downloadFromDrive('${m.ID_File_Drive}')">Unduh (${esc(m.Nama_File)})</button>`:''}${m.URL_Video?`<a href="${esc(m.URL_Video)}" target="_blank" class="btn btn-accent btn-sm">Tonton Video</a>`:''}</div></div>`).join('') : '<div class="empty-state">Belum ada materi.</div>'}</div>`;
+    }
+
+    function renderStudentTugas() {
+      const list = STATE.cache.tugasList;
+      $('studentMain').innerHTML = `<div class="card"><div class="card-header"><div class="card-title">Daftar Tugas Kelas</div><button class="btn btn-outline btn-sm" onclick="refreshStudentData().then(renderStudentTugas)">Segarkan</button></div>
+        ${list.length ? list.map(t => `<div style="border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:9px;"><div class="flex-row between"><strong>${esc(t.Judul)}</strong><span class="badge badge-amber">Tenggat: ${esc(String(t.Tenggat||'-').substring(0,10))}</span></div><p style="font-size:13px;color:var(--text-muted);margin:5px 0 9px;">${esc(t.Deskripsi)}</p><div class="flex-row">${t.ID_File_Lampiran?`<button class="btn btn-outline btn-sm" onclick="downloadFromDrive('${t.ID_File_Lampiran}')">Lampiran</button>`:''}<button class="btn btn-primary btn-sm" onclick="openStudentTaskWorkspace('${t.ID_Tugas}')">Buka &amp; Kerjakan</button></div></div>`).join('') : '<div class="empty-state">Belum ada tugas.</div>'}</div>`;
+    }
+
+    async function openStudentTaskWorkspace(idTugas) {
+      showLoading(true, 'Memeriksa identitas...'); const res = await callApi('checkStudentTaskState', STATE.token, idTugas, getDeviceToken()); showLoading(false);
+      if (!res.success) return toast(res.message, 'error');
+      if (res.lockedAttempt) return renderLockedTaskForm(res.lockedAttempt);
+      const taken = res.takenStudentIds || [];
+      $('studentMain').innerHTML = `<div class="card" style="max-width:520px;margin:0 auto;"><div class="card-header"><div class="card-title">Konfirmasi Identitas Siswa</div></div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">Setelah klik <strong>Mulai Kerjakan</strong>, nama Anda dikunci dan tidak bisa diganti.</p>
+        <div class="form-group"><label class="form-label">Pilih Nama Anda</label><select id="stuTaskSelect" class="form-control"><option value="">-- Pilih Nama --</option>${STATE.siswaList.map(s => `<option value="${s.idSiswa}" ${taken.includes(s.idSiswa)?'disabled':''}>${esc(s.namaSiswa)} ${taken.includes(s.idSiswa)?'(Terkunci)':''}</option>`).join('')}</select></div>
+        <div class="flex-row"><button class="btn btn-outline" onclick="renderStudentTugas()">Kembali</button><button class="btn btn-primary" onclick="confirmStartTask('${idTugas}')">Mulai Kerjakan</button></div></div>`;
+    }
+    async function confirmStartTask(idTugas) { const idS = $('stuTaskSelect').value; if (!idS) return toast('Pilih nama Anda.', 'error'); if (!confirm('Konfirmasi identitas? Nama akan dikunci.')) return; showLoading(true,'Mengunci...'); const r = await callApi('startStudentTask', STATE.token, idTugas, idS, getDeviceToken()); showLoading(false); if (!r.success) return toast(r.message,'error'); renderLockedTaskForm(r.attempt); }
+    function renderLockedTaskForm(att) {
+      const done = att.Status === 'DIKUMPULKAN';
+      $('studentMain').innerHTML = `<div class="card" style="max-width:650px;margin:0 auto;"><div class="card-header"><div><div class="card-title">${esc(att.Nama_Siswa)}</div><div style="font-size:12px;color:var(--text-muted)">Identitas Terkunci</div></div><span class="badge ${done?'badge-green':'badge-amber'}">${esc(att.Status)}</span></div>
+        ${done ? `<div style="background:#ecfdf5;border:1px solid #a7f3d0;padding:12px;border-radius:10px;margin-bottom:12px;"><strong>Dikumpulkan: ${esc(att.Waktu_Kumpul)}</strong><div>Nilai: <strong>${att.Nilai!==''&&att.Nilai!=null?att.Nilai:'Belum dinilai'}</strong></div>${att.Komentar_Guru?`<div>Komentar: ${esc(att.Komentar_Guru)}</div>`:''}</div><p style="font-size:13px;"><strong>Jawaban:</strong> ${esc(att.Jawaban_Teks||'-')}</p>${att.ID_File_Jawaban?`<button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="downloadFromDrive('${att.ID_File_Jawaban}')">Unduh File</button>`:''}<div style="margin-top:14px;"><button class="btn btn-outline" onclick="renderStudentTugas()">Kembali</button></div>`
+        : `<form onsubmit="submitTaskAnswer(event,'${att.ID_Pengumpulan}')"><div class="form-group"><label class="form-label">Jawaban Teks</label><textarea id="stuTaskTeks" class="form-control" rows="4">${esc(att.Jawaban_Teks||'')}</textarea></div><div class="form-group"><label class="form-label">Upload File (maks 8MB)</label><input id="stuTaskFile" type="file" class="form-control" /></div><div class="flex-row"><button type="button" class="btn btn-outline" onclick="renderStudentTugas()">Kembali</button><button type="submit" class="btn btn-accent">Kirim Jawaban</button></div></form>`}</div>`;
+    }
+    async function submitTaskAnswer(e, idP) {
+      e.preventDefault(); if (!confirm('Kirim jawaban tugas sekarang?')) return; showLoading(true, 'Mengirim...');
+      try {
+        const fileData = await readFileBase64($('stuTaskFile'));
+        const res = await callApi('submitStudentTask', STATE.token, { idPengumpulan: idP, deviceToken: getDeviceToken(), jawabanTeks: $('stuTaskTeks').value, fileData });
+        if (!res.success) return toast(res.message, 'error');
+        toast(res.message, 'success'); renderStudentTugas();
+      } catch (err) { toast(err.message, 'error'); } finally { showLoading(false); }
+    }
+
+    /* ----- UJIAN SISWA (ABCDE & RESPONSIF ANDROID) ----- */
+    function renderStudentUjian() {
+      const list = STATE.cache.ujianList;
+      $('studentMain').innerHTML = `<div class="card"><div class="card-header"><div class="card-title">Daftar Ujian Online</div><button class="btn btn-outline btn-sm" onclick="refreshStudentData().then(renderStudentUjian)">Segarkan</button></div>
+        ${list.length ? list.map(u => `<div style="border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:9px;"><div class="flex-row between"><strong>${esc(u.Judul)}</strong><span class="badge badge-blue">${u.Jumlah_Soal} Soal • ${u.Durasi_Menit}m</span></div><p style="font-size:12.5px;color:var(--text-muted);margin:5px 0 9px;">Jadwal: ${esc(u.Waktu_Mulai||'Fleksibel')} s.d. ${esc(u.Waktu_Selesai||'Fleksibel')}</p><button class="btn btn-primary btn-sm" onclick="prepareStudentExam('${u.ID_Ujian}')">Buka Ujian</button></div>`).join('') : '<div class="empty-state">Tidak ada ujian.</div>'}</div>`;
+    }
+    async function prepareStudentExam(idUjian) {
+      const u = STATE.cache.ujianList.find(x => x.ID_Ujian === idUjian) || { Judul: 'Ujian' };
+      showLoading(true, 'Memeriksa sesi...'); const res = await callApi('checkStudentExamState', STATE.token, idUjian, getDeviceToken()); showLoading(false);
+      if (!res.success) return toast(res.message, 'error');
+      if (res.hasLockedAttempt) return launchExamSession(idUjian, res.attemptSummary.idSiswa);
+      const taken = res.takenStudentIds || [];
+      $('studentMain').innerHTML = `<div class="card" style="max-width:520px;margin:0 auto;"><div class="card-header"><div class="card-title">Ujian: ${esc(u.Judul)}</div></div>
+        <div style="background:#fffbeb;border:1px solid #fde68a;padding:11px;border-radius:10px;font-size:13px;margin-bottom:12px;">Setelah klik <strong>MULAI UJIAN</strong>, identitas dikunci &amp; timer berjalan.</div>
+        <div class="form-group"><label class="form-label">Pilih Nama Anda</label><select id="stuExamSelect" class="form-control"><option value="">-- Pilih Nama --</option>${STATE.siswaList.map(s => `<option value="${s.idSiswa}" ${taken.includes(s.idSiswa)?'disabled':''}>${esc(s.namaSiswa)} ${taken.includes(s.idSiswa)?'(Aktif/Selesai)':''}</option>`).join('')}</select></div>
+        <div class="flex-row"><button class="btn btn-outline" onclick="renderStudentUjian()">Kembali</button><button class="btn btn-accent" onclick="confirmStartExam('${idUjian}')">MULAI UJIAN</button></div></div>`;
+    }
+    function confirmStartExam(idU) { const s = $('stuExamSelect').value; if (!s) return toast('Pilih nama Anda.', 'error'); if (confirm('Mulai ujian sekarang? Identitas akan dikunci.')) launchExamSession(idU, s); }
+    async function launchExamSession(idUjian, idSiswa) {
+      showLoading(true, 'Memuat soal...');
+      try {
+        const res = await callApi('startOrResumeExam', STATE.token, idUjian, idSiswa, getDeviceToken());
+        if (!res.success) {
+          if (res.alreadyFinished && res.result) {
+            $('studentMain').innerHTML = `<div class="card" style="max-width:500px;margin:0 auto;text-align:center;"><h3>Ujian Selesai</h3><p>Peserta: <strong>${esc(res.result.namaSiswa)}</strong></p><p style="font-size:20px;font-weight:800;color:var(--accent);margin:10px 0;">Nilai: ${esc(res.result.totalNilai)}</p><button class="btn btn-outline" onclick="renderStudentUjian()">Kembali</button></div>`;
+            return;
+          }
+          return toast(res.message, 'error');
+        }
+        STATE.examRunner = { idPengerjaan: res.idPengerjaan, ujian: res.ujian, siswa: res.siswa, questions: res.questions, answers: res.savedAnswers || {}, currentIndex: 0, remainingSeconds: res.remainingSeconds, dirty: false };
+        renderExamRunner(); startExamTimers();
+        if (res.resumed) toast('Sesi ujian dipulihkan!', 'success');
+      } catch (e) { toast(e.message, 'error'); } finally { showLoading(false); }
+    }
+    function stopExamTimers() { clearInterval(STATE.examTimerInterval); clearInterval(STATE.examSaveInterval); STATE.examRunner = null; }
+    function startExamTimers() {
+      clearInterval(STATE.examTimerInterval); clearInterval(STATE.examSaveInterval);
+      STATE.examTimerInterval = setInterval(() => {
+        if (!STATE.examRunner) return;
+        const sec = Math.max(0, --STATE.examRunner.remainingSeconds), el = $('examTimerDisplay');
+        if (el) { el.textContent = String(Math.floor(sec/60)).padStart(2,'0') + ':' + String(sec%60).padStart(2,'0'); el.classList.toggle('urgent', sec <= 120); }
+        if (sec <= 0) { clearInterval(STATE.examTimerInterval); toast('Waktu habis! Mengirim jawaban...', 'error'); doSubmitExam(true); }
+      }, 1000);
+      STATE.examSaveInterval = setInterval(() => { if (STATE.examRunner?.dirty) autoSaveExamProgress(); }, 20000);
+    }
+    async function autoSaveExamProgress() {
+      if (!STATE.examRunner) return; STATE.examRunner.dirty = false;
+      try {
+        const res = await callApi('saveExamProgress', STATE.token, STATE.examRunner.idPengerjaan, getDeviceToken(), STATE.examRunner.answers);
+        if ($('examSaveStatus') && res.success) $('examSaveStatus').textContent = 'Tersimpan (' + res.savedAt.substring(11) + ')';
+      } catch (e) {}
+    }
+    function renderExamRunner() {
+      const er = STATE.examRunner; if (!er?.questions?.length) return;
+      const q = er.questions[er.currentIndex], curAns = er.answers[q.idSoal];
+      let html = '';
+      if (q.jenisSoal === 'PG' || q.jenisSoal === 'BENAR_SALAH') {
+        html = q.opsi.map(o => `<label class="option-label"><input type="radio" name="ans_${q.idSoal}" value="${esc(o.key)}" ${curAns===o.key?'checked':''} onchange="setExamAnswer('${q.idSoal}',this.value)" /><span><strong>${q.jenisSoal==='PG'?esc(o.key)+'. ':''}</strong>${esc(o.text)}</span></label>`).join('');
+      } else if (q.jenisSoal === 'PG_KOMPLEKS') {
+        const arr = Array.isArray(curAns) ? curAns : [];
+        html = q.opsi.map(o => `<label class="option-label"><input type="checkbox" value="${esc(o.key)}" ${arr.includes(o.key)?'checked':''} onchange="toggleMultiAnswer('${q.idSoal}')" /><span><strong>${esc(o.key)}. </strong>${esc(o.text)}</span></label>`).join('');
+      } else if (q.jenisSoal === 'ISIAN') {
+        html = `<input class="form-control" value="${esc(curAns||'')}" placeholder="Ketik jawaban singkat..." oninput="setExamAnswer('${q.idSoal}',this.value)" />`;
+      } else {
+        html = `<textarea class="form-control" rows="5" placeholder="Tulis jawaban uraian..." oninput="setExamAnswer('${q.idSoal}',this.value)">${esc(curAns||'')}</textarea>`;
+      }
+      const sec = Math.max(0, er.remainingSeconds), tStr = String(Math.floor(sec/60)).padStart(2,'0') + ':' + String(sec%60).padStart(2,'0');
+      $('studentMain').innerHTML = `
+        <div class="card"><div class="flex-row between"><div><div style="font-weight:800;font-size:15.5px;">${esc(er.ujian.judul)}</div><div style="font-size:12px;color:var(--text-muted);"><strong>${esc(er.siswa.namaSiswa)}</strong> • <span id="examSaveStatus">Siap</span></div></div><div id="examTimerDisplay" class="exam-timer ${sec<=120?'urgent':''}">${tStr}</div></div></div>
+        <div class="exam-layout">
+          <div class="card">
+            <div class="flex-row between" style="margin-bottom:10px;"><span class="badge badge-blue">Soal ${er.currentIndex+1} / ${er.questions.length}</span><span class="badge badge-gray">${esc(q.jenisSoal)}</span></div>
+            <div style="font-size:15px;font-weight:600;margin-bottom:13px;white-space:pre-wrap;">${esc(q.pertanyaan)}</div>
+            ${q.idGambar?`<div style="margin-bottom:10px;"><button class="btn btn-outline btn-sm" onclick="downloadFromDrive('${q.idGambar}')">Lihat Gambar Soal</button></div>`:''}
+            <div id="examOptionsWrap">${html}</div>
+            <div class="flex-row between" style="margin-top:16px;">
+              <button class="btn btn-outline" ${er.currentIndex===0?'disabled':''} onclick="jumpExamQ(${er.currentIndex-1})">Sebelumnya</button>
+              ${er.currentIndex<er.questions.length-1 ? `<button class="btn btn-primary" onclick="jumpExamQ(${er.currentIndex+1})">Berikutnya</button>` : `<button class="btn btn-accent" onclick="doSubmitExam(false)">Kumpulkan Ujian</button>`}
+            </div>
+          </div>
+          <div class="card"><div class="card-title" style="margin-bottom:10px;">Navigasi Soal</div><div class="q-nav-grid">${er.questions.map((it, idx) => { const a = er.answers[it.idSoal]; const ok = Array.isArray(a) ? a.length > 0 : (a !== undefined && a !== ''); return `<button class="q-nav-btn ${idx===er.currentIndex?'current':(ok?'answered':'')}" onclick="jumpExamQ(${idx})">${idx+1}</button>`; }).join('')}</div>
+            <button class="btn btn-accent btn-block" style="margin-top:14px;" onclick="doSubmitExam(false)">Selesai &amp; Kirim</button>
+          </div>
+        </div>`;
+    }
+    function setExamAnswer(idSoal, val) { if (!STATE.examRunner) return; STATE.examRunner.answers[idSoal] = val; STATE.examRunner.dirty = true; }
+    function toggleMultiAnswer(idSoal) { setExamAnswer(idSoal, Array.from(document.querySelectorAll('#examOptionsWrap input[type="checkbox"]:checked')).map(c => c.value)); }
+    function jumpExamQ(idx) { if (!STATE.examRunner) return; if (STATE.examRunner.dirty) autoSaveExamProgress(); STATE.examRunner.currentIndex = idx; renderExamRunner(); }
+
+    async function doSubmitExam(autoForce) {
+      if (!STATE.examRunner) return;
+      if (!autoForce && !confirm('Kumpulkan ujian sekarang? Jawaban akan dikunci.')) return;
+      const er = STATE.examRunner; showLoading(true, 'Mengumpulkan ujian...');
+      try {
+        const res = await callApi('submitExam', STATE.token, er.idPengerjaan, getDeviceToken(), er.answers);
+        if (!res.success) return toast(res.message, 'error');
+        stopExamTimers();
+        $('studentMain').innerHTML = `<div class="card" style="max-width:500px;margin:0 auto;text-align:center;"><div style="font-size:34px;color:var(--accent);margin-bottom:6px;">&#10004;</div><h3>Ujian Berhasil Dikumpulkan</h3><p style="font-size:13.5px;color:var(--text-muted);margin:6px 0 12px;">${esc(er.siswa.namaSiswa)} • ${esc(er.ujian.judul)}</p>
+          ${res.tampilNilai ? `<div style="font-size:24px;font-weight:800;color:var(--accent);margin-bottom:10px;">Nilai: ${res.totalNilai}</div>` : '<div class="badge badge-blue" style="margin-bottom:10px;">Nilai disembunyikan guru</div>'}
+          ${res.hasEssay ? '<p style="font-size:12.5px;color:#b45309;margin-bottom:12px;">* Soal Uraian menunggu koreksi manual guru.</p>' : ''}
+          <button class="btn btn-primary" onclick="renderStudentUjian()">Kembali</button></div>`;
+        toast('Ujian selesai.', 'success');
+      } catch (e) { toast(e.message, 'error'); } finally { showLoading(false); }
+    }
+
+    async function checkConnection() {
+      const el = $('connStatusText'); if (!el) return;
+      try {
+        const res = await callApi('pingServer');
+        if (res?.success) el.innerHTML = '<span style="color:var(--accent);font-weight:600;">&#9679; Server aktif</span> (' + esc(res.serverTime) + ')';
+      } catch (err) { el.innerHTML = '<span style="color:var(--danger);font-weight:600;">&#9679; ' + esc(err.message) + '</span>'; }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const savedToken = getToken();
+      if (savedToken) {
+        showLoading(true, 'Memulihkan sesi...');
+        try {
+          const res = await callApi('verifySession', savedToken);
+          if (res?.success) {
+            STATE.token = savedToken; STATE.role = res.role;
+            if (res.role === 'GURU') { STATE.user = res.user; await initTeacherShell(); return; }
+            if (res.role === 'SISWA') { STATE.kelas = res.kelas; STATE.siswaList = res.siswaList || []; await initStudentShell(); return; }
+          } else clearToken();
+        } catch (e) { clearToken(); } finally { showLoading(false); }
+      }
+      switchView('LOGIN'); checkConnection();
+    });
+  </script>
+</body>
+</html>
